@@ -320,3 +320,80 @@ a{color:var(--oro-2)}
   .lista-nombres{grid-template-columns:1fr 1fr}
   .panel{padding:16px}
 }
+
+/* ---------- Etapa 2: preparación, tablas y apuestas ---------- */
+.prep-cab h1{margin-bottom:2px}
+.prep-acciones{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+.aviso-saldo{color:#ffd0a8;margin:8px 0}
+.fuera-linea{color:#ffb4a8;margin:8px 0}
+.tableros{display:flex;flex-direction:column;gap:14px}
+.tablero{
+  background:rgba(0,0,0,.18);border:1px solid rgba(216,168,78,.2);
+  border-radius:14px;padding:10px;
+}
+.tablero-cab{
+  display:flex;justify-content:space-between;align-items:baseline;
+  margin:0 2px 8px;font-size:.78rem;color:var(--oro-2);font-weight:800;
+}
+.tablero-cab small{color:rgba(246,236,217,.5);font-weight:600;font-size:.66rem}
+.tablero-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.celda{
+  aspect-ratio:840/1102;border-radius:7px;overflow:hidden;
+  background:rgba(0,0,0,.25);box-shadow:0 2px 6px rgba(0,0,0,.25);
+}
+.celda img{width:100%;height:100%;object-fit:cover;display:block}
+.apuesta-caja{
+  margin-top:14px;padding:14px;border:1px solid rgba(216,168,78,.3);
+  border-radius:14px;background:rgba(216,168,78,.06);
+}
+.apuesta-caja .kicker{margin-bottom:4px}
+.apuesta-texto{margin:0 0 10px;font-size:.82rem;color:var(--crema)}
+.apuesta-acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.apuesta-subir{margin-top:10px}
+.apuesta-subir label{display:block;margin-bottom:6px}
+.apuesta-subir .form-fila{margin:0}
+.porcentajes{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0}
+.porcentajes label{
+  display:flex;flex-direction:column;gap:4px;font-size:.66rem;letter-spacing:.06em;
+  text-transform:uppercase;color:rgba(246,236,217,.6);
+}
+.porcentajes input{
+  border:1px solid rgba(216,168,78,.3);border-radius:10px;background:rgba(0,0,0,.25);
+  color:var(--crema);padding:8px 10px;font:inherit;font-size:15px;width:100%;
+}
+.porcentajes input:focus{outline:none;border-color:var(--oro)}
+
+/* ---------- modal ---------- */
+.modal{
+  position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;
+  background:rgba(2,10,14,.72);backdrop-filter:blur(4px);
+}
+.modal-caja{
+  width:min(100%,420px);background:linear-gradient(180deg,rgba(10,33,42,.98),rgba(6,22,29,.99));
+  border:1px solid rgba(216,168,78,.45);border-radius:18px;padding:20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.6);
+}
+.modal-caja h2{font-family:Fraunces,serif;font-size:1.3rem;margin:0 0 8px;color:var(--oro-2)}
+.modal-acciones{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+
+/* ---------- tele: apuesta y cuenta ---------- */
+.bet-tele{
+  position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:7;
+  max-width:min(92vw,900px);padding:10px 18px;border-radius:999px;
+  background:rgba(6,22,29,.92);border:1px solid rgba(216,168,78,.45);
+  color:var(--oro-2);font-size:clamp(.8rem,1.4vw,1.1rem);font-weight:700;
+  text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.4);
+}
+.fuera-tele{color:#ffb4a8}
+.cuenta-panel{
+  position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:10px;
+  background:rgba(3,14,20,.72);backdrop-filter:blur(3px);
+}
+.cuenta-panel .kicker{font-size:clamp(.8rem,1.6vw,1.2rem)}
+.cuenta-row{display:flex;align-items:center;gap:clamp(20px,5vw,70px)}
+.cuenta-row img{width:clamp(160px,28vh,320px);height:auto;filter:drop-shadow(0 18px 30px rgba(0,0,0,.5))}
+.cuenta-row b{
+  font-family:Fraunces,serif;font-size:clamp(7rem,26vh,16rem);line-height:.8;
+  color:var(--oro-2);text-shadow:0 10px 40px rgba(0,0,0,.5);
+}

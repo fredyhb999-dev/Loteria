@@ -21,7 +21,7 @@ Juego familiar de lotería mexicana con cartas personalizadas, SnowCoins y parti
 | `assets/nucleo.js` | Conexión con Firestore. |
 | `assets/datos.js` | Cartas, modos y reglas base. |
 | `assets/base.js` | Arranque y prueba de conexión. |
-| `assets/entrada.js`, `panel.js`, `mando.js`, `tele.js`, `juego.js` | Lógica de cada pantalla. |
+| `assets/entrada.js`, `panel.js`, `mando.js`, `tele.js`, `juego.js`, `preparacion.js` | Lógica de cada pantalla y de la ronda. |
 | `assets/rimas.json` | Rima de cada carta. |
 | `firestore.rules` | Reglas de Firestore del proyecto. |
 | `docs/reglas.md` | Reglas completas del juego. |

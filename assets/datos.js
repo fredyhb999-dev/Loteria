@@ -81,6 +81,10 @@ function barajar(lista) {
   return copia;
 }
 
+function archivoCarta(n) {
+  return "assets/cartas/" + String(n).padStart(2, "0") + ".jpg";
+}
+
 function repartirTabla() {
   return barajar(CARTAS.map((c) => c.n)).slice(0, 16);
 }

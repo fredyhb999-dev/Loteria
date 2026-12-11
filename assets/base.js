@@ -65,6 +65,18 @@ function cuandoLotError(fn) {
         estado = { fase: FASES.ESPERA };
       }
 
+      let ronda = await store.getDoc(COL.ronda, "principal");
+      if (!ronda) {
+        await store.setRonda({
+          n: 1,
+          pozo: 0,
+          precioTabla: Number((ajustes && ajustes.precioTabla) || AJUSTES_POR_DEFECTO.precioTabla),
+          porcentajes: (ajustes && ajustes.porcentajes) || AJUSTES_POR_DEFECTO.porcentajes,
+          maxTablas: Number((ajustes && ajustes.maxTablas) || AJUSTES_POR_DEFECTO.maxTablas),
+          creada: Date.now()
+        });
+      }
+
       pintarEstado("Base conectada", "ok");
       pintarDato("[data-proyecto]", FBCFG.projectId);
       pintarDato("[data-precio]", fmtNum((ajustes && ajustes.precioTabla) || AJUSTES_POR_DEFECTO.precioTabla) + " SC");

@@ -28,7 +28,7 @@
 <main id="app" class="pantalla">
   <section class="panel">
     <h1>Panel <em>de Año Nuevo</em></h1>
-    <p class="micro">Registra a los invitados antes de la partida.</p>
+    <p class="micro">Registra a los invitados y ajusta la ronda.</p>
     <div class="estado-base" data-estado-base>Conectando…</div>
 
     <div class="fichas">
@@ -50,6 +50,36 @@
       <button id="btnVaciar" class="btn fantasma btn-chico" type="button" disabled>Vaciar lista</button>
     </div>
     <ul id="listaInvitados" class="lista-gente"></ul>
+
+    <div class="lista-cabecera"><h2>Ajustes de la ronda</h2></div>
+    <div class="form-fila">
+      <label class="sr-only" for="precioTabla">Precio de la tabla</label>
+      <input id="precioTabla" type="number" min="0" step="10" inputmode="numeric" placeholder="Precio de la tabla" disabled>
+      <button id="btnGuardarPrecio" class="btn oro" type="button" disabled>Guardar precio</button>
+    </div>
+
+    <div class="porcentajes">
+      <label>Línea <input id="pctLinea" type="number" min="0" max="99" step="1" inputmode="numeric" disabled></label>
+      <label>Esquina <input id="pctEsquina" type="number" min="0" max="99" step="1" inputmode="numeric" disabled></label>
+      <label>Tache <input id="pctTache" type="number" min="0" max="99" step="1" inputmode="numeric" disabled></label>
+      <label>Marco <input id="pctMarco" type="number" min="0" max="99" step="1" inputmode="numeric" disabled></label>
+      <label>Absoluto <input id="pctAbsoluto" type="number" min="1" max="99" step="1" inputmode="numeric" disabled></label>
+    </div>
+    <button id="btnGuardarPct" class="btn" type="button" disabled>Guardar porcentajes</button>
+    <p class="micro" id="pctNota">Los cuatro modos más el absoluto deben sumar 100 %, y cada modo debe valer menos que el absoluto.</p>
+    <div id="avisoAjustes" class="aviso-panel" hidden></div>
+
+    <div class="lista-cabecera"><h2>Partida</h2></div>
+    <div class="fichas">
+      <div class="ficha"><span>Pozo</span><b data-pozo>0 SC</b></div>
+      <div class="ficha"><span>Listos</span><b data-listos>0/0</b></div>
+      <div class="ficha"><span>Fuera</span><b data-fuera-n>0</b></div>
+    </div>
+    <p class="micro" id="betPanel">Sin apuesta.</p>
+    <div class="grid-control">
+      <button id="btnPanelCerrarApuesta" class="btn" type="button" disabled>Cerrar apuesta</button>
+      <button id="btnPanelForzarInicio" class="btn oro" type="button" disabled>Forzar inicio</button>
+    </div>
 
     <div class="qr-enlace">
       <div>
@@ -73,6 +103,7 @@
 <script src="assets/datos.js"></script>
 <script src="assets/nucleo.js"></script>
 <script src="assets/base.js"></script>
+<script src="assets/preparacion.js"></script>
 <script src="assets/panel.js"></script>
 </body>
 </html>

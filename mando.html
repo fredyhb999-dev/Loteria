@@ -37,17 +37,31 @@
 
     <div id="pestanaJuego" class="mando-panel">
       <div class="caja-qr">
+        <p class="kicker">Ronda</p>
+        <h2>Preparación</h2>
+        <div class="fichas">
+          <div class="ficha"><span>Pozo</span><b data-pozo>0 SC</b></div>
+          <div class="ficha"><span>Listos</span><b data-listos>0/0</b></div>
+          <div class="ficha"><span>Fuera</span><b data-fuera-n>0</b></div>
+        </div>
+        <p class="micro" id="betMando">Sin apuesta.</p>
+      </div>
+
+      <div class="caja-qr">
         <p class="kicker">Entrada</p>
         <h2>QR para los invitados</h2>
         <button id="btnQR" class="btn oro btn-ancho" type="button" disabled>Mostrar QR en la tele</button>
         <p class="micro" id="qrNota">Conectando…</p>
         <code id="urlMando">—</code>
       </div>
+
       <div class="placeholder">Los botones de cartas se activan en la Etapa 3.</div>
     </div>
 
     <div id="pestanaControl" class="mando-panel" hidden>
       <div class="grid-control">
+        <button id="btnCerrarApuesta" class="btn" type="button" disabled>Cerrar apuesta</button>
+        <button id="btnForzarInicio" class="btn oro" type="button" disabled>Forzar inicio</button>
         <button class="btn" type="button" disabled>Sacar jugador</button>
         <button class="btn" type="button" disabled>Ajustar SnowCoins</button>
         <button class="btn" type="button" disabled>Terminar ronda</button>
@@ -55,7 +69,7 @@
         <button class="btn peligro" type="button" disabled>Comenzar juego</button>
         <button class="btn" type="button" disabled>Ranking</button>
       </div>
-      <p class="micro" style="margin-top:12px">Estos controles se activan en la Etapa 5.</p>
+      <p class="micro" style="margin-top:12px">Los demás controles se activan en la Etapa 5.</p>
     </div>
 
     <div class="fichas">
@@ -77,6 +91,7 @@
 <script src="assets/datos.js"></script>
 <script src="assets/nucleo.js"></script>
 <script src="assets/base.js"></script>
+<script src="assets/preparacion.js"></script>
 <script src="assets/mando.js"></script>
 </body>
 </html>
