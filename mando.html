@@ -37,8 +37,23 @@
 
     <div id="pestanaJuego" class="mando-panel">
       <div class="caja-qr">
+        <p class="kicker">Cartas</p>
+        <h2 id="mandoCartaTitulo">Sin carta</h2>
+        <div class="mando-carta"><img id="mandoCartaImg" src="assets/reverso.jpg" alt=""></div>
+        <p class="micro" id="mandoCartaInfo">La baraja se prepara al empezar la ronda.</p>
+        <div class="grid-control">
+          <button id="btnAnterior" class="btn" type="button" disabled>← Anterior</button>
+          <button id="btnSiguiente" class="btn oro" type="button" disabled>Siguiente →</button>
+          <button id="btnBarajear" class="btn" type="button" disabled>Volver a barajear</button>
+          <button id="btnQuitarAnuncio" class="btn" type="button" disabled>Quitar anuncio</button>
+        </div>
+        <p class="micro" id="mandoCartaAviso"></p>
+        <p class="micro">El botón de quitar anuncio se activa en la Etapa 4.</p>
+      </div>
+
+      <div class="caja-qr">
         <p class="kicker">Ronda</p>
-        <h2>Preparación</h2>
+        <h2>La ronda</h2>
         <div class="fichas">
           <div class="ficha"><span>Pozo</span><b data-pozo>0 SC</b></div>
           <div class="ficha"><span>Listos</span><b data-listos>0/0</b></div>
@@ -54,8 +69,6 @@
         <p class="micro" id="qrNota">Conectando…</p>
         <code id="urlMando">—</code>
       </div>
-
-      <div class="placeholder">Los botones de cartas se activan en la Etapa 3.</div>
     </div>
 
     <div id="pestanaControl" class="mando-panel" hidden>

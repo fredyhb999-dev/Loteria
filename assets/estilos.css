@@ -397,3 +397,54 @@ a{color:var(--oro-2)}
   font-family:Fraunces,serif;font-size:clamp(7rem,26vh,16rem);line-height:.8;
   color:var(--oro-2);text-shadow:0 10px 40px rgba(0,0,0,.5);
 }
+
+/* ---------- Etapa 3: juego, marcado, zoom y cartas ---------- */
+.carta-viva{
+  position:fixed;inset:0;z-index:4;display:grid;place-items:center;
+  pointer-events:none;perspective:1200px;
+}
+.carta-3d{
+  position:relative;width:min(46vw,460px);aspect-ratio:840/1102;
+  border-radius:10px;box-shadow:0 30px 50px rgba(0,0,0,.55);background:#0b2b36;
+}
+.carta-3d img{width:100%;height:100%;object-fit:cover;display:block;border-radius:10px}
+.carta-3d.entrando{animation:entrarCarta 1s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes entrarCarta{
+  0%{transform:translate(34vw,-36vh) scale(.14) rotate(10deg) rotateY(90deg);opacity:.35}
+  60%{transform:translate(0,0) scale(1.03) rotate(0deg) rotateY(-12deg);opacity:1}
+  100%{transform:translate(0,0) scale(1) rotate(0deg) rotateY(0deg);opacity:1}
+}
+.mando-carta{
+  width:min(46vw,140px);aspect-ratio:840/1102;border-radius:10px;overflow:hidden;
+  background:rgba(0,0,0,.25);margin:10px auto;box-shadow:0 10px 22px rgba(0,0,0,.4);
+}
+.mando-carta img{width:100%;height:100%;object-fit:cover;display:block}
+.juego-panel .juego-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.juego-cab h1{font-family:Fraunces,serif;font-size:1.35rem;line-height:1.05;margin:0}
+.juego-cab h1 em{color:var(--oro-2);font-style:italic}
+.zoom-marco{
+  overflow:auto;max-height:62vh;margin:10px 0;border:1px solid rgba(216,168,78,.2);
+  border-radius:12px;background:rgba(0,0,0,.18);-webkit-overflow-scrolling:touch;
+}
+.zoom-lienzo{min-width:0}
+.juego-grid{width:100%}
+.celda{position:relative}
+.celda .marca{
+  position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+  font-size:1.5rem;font-weight:900;color:#34210a;background:rgba(240,207,139,.68);border-radius:7px;
+}
+.celda.marcada .marca{display:flex}
+.celda.marcada img{filter:brightness(.78)}
+.celda.marcada{box-shadow:0 0 0 3px var(--oro),0 2px 6px rgba(0,0,0,.3)}
+.juego-pie{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
+.puntos{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+.punto{width:9px;height:9px;border-radius:50%;border:1px solid rgba(216,168,78,.5);background:transparent;padding:0;cursor:pointer}
+.punto.on{background:var(--oro)}
+.carta-completa{
+  position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;
+  padding:16px;background:rgba(2,10,14,.96);cursor:zoom-out;
+}
+.carta-completa img{
+  max-width:94vw;max-height:92vh;width:auto;height:auto;border-radius:12px;
+  box-shadow:0 30px 60px rgba(0,0,0,.6);
+}

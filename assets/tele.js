@@ -9,9 +9,61 @@ let gente = {};
 let ronda = null;
 let apuesta = null;
 let cuentaTimer = null;
+let RIMAS = {};
+let ultimaCartaClave = "";
+let rimaToken = 0;
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+async function cargarRimas() {
+  try {
+    const r = await fetch("assets/rimas.json", { cache: "no-store" });
+    RIMAS = await r.json();
+  } catch (e) {
+    RIMAS = {};
+  }
+}
+
+function decirRima(n) {
+  if (!("speechSynthesis" in window)) return;
+  const r = RIMAS[String(n).padStart(2, "0")];
+  if (!r || !String(r.rima || "").trim()) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(r.rima);
+    u.lang = "es-MX";
+    u.rate = 0.95;
+    const voces = speechSynthesis.getVoices();
+    const v = voces.find((x) => /es[-_]MX/i.test(x.lang)) || voces.find((x) => /^es/i.test(x.lang));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function programarRima(n) {
+  const token = ++rimaToken;
+  setTimeout(() => {
+    if (token === rimaToken) decirRima(n);
+  }, 950);
+}
+
+function activarSonido() {
+  try {
+    const u = new SpeechSynthesisUtterance("Sonido activado.");
+    u.lang = "es-MX";
+    speechSynthesis.speak(u);
+    const b = document.getElementById("btnSonido");
+    if (b) {
+      b.textContent = "Sonido activado";
+      b.disabled = true;
+    }
+  } catch (e) {}
+}
+
+cargarRimas();
+const btnSonido = document.getElementById("btnSonido");
+if (btnSonido) btnSonido.addEventListener("click", activarSonido);
 
 function urlEntrada() {
   return new URL("index.html", location.href).href;
@@ -130,6 +182,28 @@ function pintar() {
     }
   }
 
+  const cartaViva = $("#cartaViva");
+  if (cartaViva) {
+    const baraja = ronda && Array.isArray(ronda.baraja) ? ronda.baraja : [];
+    const vista = ronda ? Number(ronda.vista) : -1;
+    const carta = vista >= 0 && vista < baraja.length ? baraja[vista] : null;
+    const clave = carta != null ? `${vista}:${ronda.cartaEn || 0}:${carta}` : "";
+    if (clave !== ultimaCartaClave) {
+      ultimaCartaClave = clave;
+      if (carta == null) {
+        cartaViva.hidden = true;
+        cartaViva.innerHTML = "";
+      } else {
+        cartaViva.hidden = false;
+        cartaViva.innerHTML = `
+          <div class="carta-3d entrando">
+            <img src="${archivoCarta(carta)}" alt="">
+          </div>`;
+        programarRima(carta);
+      }
+    }
+  }
+
   programarCuenta();
 }
 
@@ -150,4 +224,9 @@ cuandoLotError(() => {
   }
   const cuenta = $("#cuentaPanel");
   if (cuenta) cuenta.hidden = true;
+  const carta = $("#cartaViva");
+  if (carta) {
+    carta.hidden = true;
+    carta.innerHTML = "";
+  }
 });

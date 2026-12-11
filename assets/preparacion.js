@@ -501,3 +501,71 @@ async function avanzarCuenta(store) {
   }, true);
   return !!res;
 }
+
+/* ---------- baraja ---------- */
+
+function cartaDeRonda(ronda) {
+  if (!ronda || !Array.isArray(ronda.baraja)) return null;
+  const vista = Number(ronda.vista);
+  if (!Number.isFinite(vista) || vista < 0 || vista >= ronda.baraja.length) return null;
+  return ronda.baraja[vista];
+}
+
+async function asegurarBaraja(store) {
+  const r = await store.getDoc(COL.ronda, "principal");
+  if (r && Array.isArray(r.baraja) && r.baraja.length === 40) return r;
+  return store.txRonda((actual) => {
+    if (Array.isArray(actual.baraja) && actual.baraja.length === 40) return null;
+    return {
+      baraja: barajar(CARTAS.map((c) => c.n)),
+      indice: 0,
+      vista: -1,
+      cantadas: [],
+      ciclo: 1,
+      cartaEn: 0,
+      inicioJuego: Date.now()
+    };
+  });
+}
+
+async function siguienteCarta(store) {
+  return store.txRonda((r) => {
+    const baraja = Array.isArray(r.baraja) ? r.baraja : [];
+    if (baraja.length !== 40) return null;
+    const indice = Number(r.indice) || 0;
+    const vista = r.vista != null ? Number(r.vista) : -1;
+
+    if (vista < indice - 1) {
+      return { vista: vista + 1, cartaEn: Date.now() };
+    }
+    if (indice >= baraja.length) return null;
+
+    const n = baraja[indice];
+    const cantadas = Array.isArray(r.cantadas) ? r.cantadas.slice() : [];
+    if (!cantadas.includes(n)) cantadas.push(n);
+    return { indice: indice + 1, vista: indice, cantadas, cartaEn: Date.now() };
+  });
+}
+
+async function anteriorCarta(store) {
+  return store.txRonda((r) => {
+    const vista = r.vista != null ? Number(r.vista) : -1;
+    if (vista <= 0) return null;
+    return { vista: vista - 1, cartaEn: Date.now() };
+  });
+}
+
+async function volverABarajear(store) {
+  return store.txRonda((r) => {
+    const baraja = Array.isArray(r.baraja) ? r.baraja : [];
+    const indice = Number(r.indice) || 0;
+    if (baraja.length !== 40 || indice < baraja.length) return null;
+    return {
+      baraja: barajar(CARTAS.map((c) => c.n)),
+      indice: 0,
+      vista: -1,
+      ciclo: (Number(r.ciclo) || 1) + 1,
+      cartaEn: Date.now()
+    };
+  });
+}

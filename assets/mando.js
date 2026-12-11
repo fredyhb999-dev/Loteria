@@ -9,6 +9,7 @@ let gente = {};
 let ronda = null;
 let apuesta = null;
 let verificando = false;
+let barajaAsegurada = false;
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -39,6 +40,49 @@ function quizasIniciar() {
   verificarInicio(store, { gente, ronda })
     .catch(() => {})
     .finally(() => { verificando = false; });
+}
+
+function asegurarBarajaSiToca() {
+  if (barajaAsegurada || !store || !estado || estado.fase !== FASES.JUEGO) return;
+  if (ronda && Array.isArray(ronda.baraja) && ronda.baraja.length === 40) {
+    barajaAsegurada = true;
+    return;
+  }
+  asegurarBaraja(store)
+    .then(() => { barajaAsegurada = true; })
+    .catch(() => {});
+}
+
+async function siguiente() {
+  const aviso = $("#mandoCartaAviso");
+  if (aviso) aviso.textContent = "";
+  try {
+    await asegurarBaraja(store);
+    await siguienteCarta(store);
+  } catch (e) {
+    if (aviso) aviso.textContent = "No se pudo: " + (e.message || "revisa la conexión.");
+  }
+}
+
+async function anterior() {
+  const aviso = $("#mandoCartaAviso");
+  if (aviso) aviso.textContent = "";
+  try {
+    await anteriorCarta(store);
+  } catch (e) {
+    if (aviso) aviso.textContent = "No se pudo: " + (e.message || "revisa la conexión.");
+  }
+}
+
+async function barajear() {
+  if (!confirm("¿Volver a barajear las 40 cartas?")) return;
+  const aviso = $("#mandoCartaAviso");
+  if (aviso) aviso.textContent = "";
+  try {
+    await volverABarajear(store);
+  } catch (e) {
+    if (aviso) aviso.textContent = "No se pudo: " + (e.message || "revisa la conexión.");
+  }
 }
 
 function pintar() {
@@ -84,6 +128,33 @@ function pintar() {
   if (btnCerrar) btnCerrar.disabled = !pendiente;
   const btnForzar = $("#btnForzarInicio");
   if (btnForzar) btnForzar.disabled = !enPrep || !!pendiente || !resumen.conTabla.length;
+
+  const baraja = ronda && Array.isArray(ronda.baraja) ? ronda.baraja : [];
+  const vista = ronda ? Number(ronda.vista) : -1;
+  const indice = Number(ronda && ronda.indice) || 0;
+  const carta = vista >= 0 && vista < baraja.length ? baraja[vista] : null;
+  const enJuego = estado && estado.fase === FASES.JUEGO;
+
+  const titulo = $("#mandoCartaTitulo");
+  if (titulo) titulo.textContent = carta != null ? `Carta ${vista + 1} de ${baraja.length}` : "Sin carta";
+  const img = $("#mandoCartaImg");
+  if (img) img.src = carta != null ? archivoCarta(carta) : "assets/reverso.jpg";
+  const info = $("#mandoCartaInfo");
+  if (info) {
+    info.textContent = ronda
+      ? `Ciclo ${Number(ronda.ciclo) || 1} · ${indice}/${baraja.length || 40} cartas`
+      : "La baraja se prepara al empezar la ronda.";
+  }
+  const btnAnterior = $("#btnAnterior");
+  if (btnAnterior) btnAnterior.disabled = !enJuego || vista <= 0;
+  const btnSiguiente = $("#btnSiguiente");
+  if (btnSiguiente) btnSiguiente.disabled = !enJuego || (baraja.length > 0 && indice >= baraja.length && vista >= indice - 1);
+  const btnBarajear = $("#btnBarajear");
+  if (btnBarajear) btnBarajear.disabled = !enJuego || !baraja.length || indice < baraja.length;
+  const btnQuitar = $("#btnQuitarAnuncio");
+  if (btnQuitar) btnQuitar.disabled = true;
+
+  if (enJuego) asegurarBarajaSiToca();
 
   quizasIniciar();
 }
@@ -149,6 +220,12 @@ cuandoLotListo((detalle) => {
   if (btnCerrar) btnCerrar.addEventListener("click", cerrarApuesta);
   const btnForzar = $("#btnForzarInicio");
   if (btnForzar) btnForzar.addEventListener("click", forzar);
+  const btnSiguiente = $("#btnSiguiente");
+  if (btnSiguiente) btnSiguiente.addEventListener("click", siguiente);
+  const btnAnterior = $("#btnAnterior");
+  if (btnAnterior) btnAnterior.addEventListener("click", anterior);
+  const btnBarajear = $("#btnBarajear");
+  if (btnBarajear) btnBarajear.addEventListener("click", barajear);
 
   store.estado((e) => { estado = e; pintar(); });
   store.gente((g) => { gente = g || {}; pintar(); });
@@ -164,4 +241,8 @@ cuandoLotError(() => {
   if (btnCerrar) btnCerrar.disabled = true;
   const btnForzar = $("#btnForzarInicio");
   if (btnForzar) btnForzar.disabled = true;
+  ["btnAnterior", "btnSiguiente", "btnBarajear"].forEach((id) => {
+    const b = document.getElementById(id);
+    if (b) b.disabled = true;
+  });
 });

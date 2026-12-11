@@ -19,6 +19,16 @@ let cuentaTimer = null;
 
 const ui = { monto: "", subida: "", ocupado: false, error: "" };
 
+let tableroIdx = 0;
+let zoomNivel = 0;
+const ZOOM_PCT = [100, 150, 225, 325];
+let enJuegoActual = false;
+let ignorarClick = false;
+let suprimirClick = false;
+let pressTimer = null;
+let swipeStart = null;
+let overlayAbiertaEn = 0;
+
 function rondaN() {
   return Number(ronda && ronda.n) || 1;
 }
@@ -49,6 +59,88 @@ function tablerosHtml(misTableros) {
         ${(t.celdas || []).map((n) => `<div class="celda"><img src="${archivoCarta(n)}" alt="" loading="lazy"></div>`).join("")}
       </div>
     </article>`).join("")}</div>`;
+}
+
+function juegoTableroHtml(misTableros, rn, fueraHtml) {
+  if (!misTableros.length) {
+    return `
+      <section class="panel">
+        <p class="kicker">Ronda ${rn}</p>
+        <h1>Sin tablas</h1>
+        <p class="micro">No tienes tablas en esta ronda.</p>
+        ${fueraHtml}
+      </section>`;
+  }
+  if (tableroIdx >= misTableros.length) tableroIdx = 0;
+  if (tableroIdx < 0) tableroIdx = misTableros.length - 1;
+
+  const t = misTableros[tableroIdx];
+  const marcas = Array.isArray(t.marcas) ? t.marcas : [];
+  const pct = ZOOM_PCT[zoomNivel];
+  const celdas = (t.celdas || []).map((n, i) => `
+    <div class="celda ${marcas[i] ? "marcada" : ""}" data-celda="${i}">
+      <img src="${archivoCarta(n)}" alt="" loading="lazy">
+      <span class="marca" aria-hidden="true">✓</span>
+    </div>`).join("");
+  const puntos = misTableros.map((_, i) => `
+    <button class="punto ${i === tableroIdx ? "on" : ""}" type="button" data-accion="tablero" data-idx="${i}" aria-label="Tabla ${i + 1}"></button>`).join("");
+
+  return `
+    <section class="panel juego-panel">
+      <div class="juego-cab">
+        <div>
+          <p class="kicker">Ronda ${rn}</p>
+          <h1>Tabla ${tableroIdx + 1} <em>de ${misTableros.length}</em></h1>
+        </div>
+        <button class="btn fantasma btn-chico" type="button" data-accion="zoom">Zoom ${pct}%</button>
+      </div>
+      <div class="zoom-marco">
+        <div class="zoom-lienzo" style="width:${pct}%">
+          <div class="tablero-grid juego-grid">${celdas}</div>
+        </div>
+      </div>
+      <div class="juego-pie">
+        <button class="btn btn-chico" type="button" data-accion="tablero-prev" ${misTableros.length < 2 ? "disabled" : ""}>←</button>
+        <div class="puntos">${puntos}</div>
+        <button class="btn btn-chico" type="button" data-accion="tablero-next" ${misTableros.length < 2 ? "disabled" : ""}>→</button>
+      </div>
+      <p class="micro">Mantén una carta 3 segundos para verla completa. Con el zoom al 100 %, desliza para cambiar de tabla.</p>
+      <button class="btn oro btn-ancho" type="button" data-accion="loteria" disabled>Lotería · se activa en la Etapa 4</button>
+      ${fueraHtml}
+    </section>`;
+}
+
+function cambiarTablero(delta) {
+  const lista = tablerosDe(yo, rondaN(), tableros);
+  if (lista.length < 2) return;
+  tableroIdx = (tableroIdx + delta + lista.length) % lista.length;
+  zoomNivel = 0;
+  pintar();
+}
+
+async function toggleMarca(celda) {
+  if (!enJuegoActual) return;
+  const idx = Number(celda.dataset.celda);
+  const lista = tablerosDe(yo, rondaN(), tableros);
+  const t = lista[tableroIdx];
+  if (!t) return;
+  const marcas = Array.isArray(t.marcas) ? t.marcas.slice() : Array(16).fill(false);
+  marcas[idx] = !marcas[idx];
+  try {
+    await store.setTablero(t.id, { marcas });
+  } catch (e) {
+    ui.error = e.message || "No se pudo marcar la carta.";
+    pintar();
+  }
+}
+
+function abrirCartaCompleta(src) {
+  const overlay = document.getElementById("cartaCompleta");
+  const img = document.getElementById("cartaCompletaImg");
+  if (!overlay || !img) return;
+  img.src = src;
+  overlay.hidden = false;
+  overlayAbiertaEn = Date.now();
 }
 
 function confirmar(titulo, texto, onOk) {
@@ -283,6 +375,7 @@ function pintar() {
   const rn = rondaN();
   const fase = estado.fase || FASES.ESPERA;
   const enPrep = fase === FASES.ESPERA || fase === FASES.PREPARACION;
+  enJuegoActual = fase === FASES.JUEGO && !g.fuera;
   const misTableros = tablerosDe(yo, rn, tableros);
   const precio = Number(ronda.precioTabla) || AJUSTES_POR_DEFECTO.precioTabla;
   const max = Number(ronda.maxTablas) || AJUSTES_POR_DEFECTO.maxTablas;
@@ -366,13 +459,7 @@ function pintar() {
         ${fueraHtml}
       </section>`;
   } else if (fase === FASES.JUEGO) {
-    vista = `
-      <section class="panel">
-        <p class="kicker">Ronda ${rn}</p>
-        <h1>¡A jugar!</h1>
-        <p class="micro">La mesa ya está cantando cartas. El marcado de las tablas se activa en la siguiente etapa.</p>
-        ${fueraHtml}
-      </section>`;
+    vista = juegoTableroHtml(misTableros, rn, fueraHtml);
   } else {
     vista = `
       <section class="panel">
@@ -383,13 +470,34 @@ function pintar() {
       </section>`;
   }
 
-  app.innerHTML = cabecera + vista + tablerosSeccion + `
+  const zoomPrevio = document.querySelector(".zoom-marco");
+  const scrollPrevio = zoomPrevio ? { left: zoomPrevio.scrollLeft, top: zoomPrevio.scrollTop } : null;
+  const conTableros = fase !== FASES.JUEGO || g.fuera;
+  app.innerHTML = cabecera + vista + (conTableros ? tablerosSeccion : "") + `
     <p class="pie"><a href="index.html" data-accion="cambiar">No soy yo</a></p>`;
+  if (scrollPrevio) {
+    const z = document.querySelector(".zoom-marco");
+    if (z) {
+      z.scrollLeft = scrollPrevio.left;
+      z.scrollTop = scrollPrevio.top;
+    }
+  }
 
   programarCuenta();
 }
 
 app.addEventListener("click", (e) => {
+  const celda = e.target.closest(".celda[data-celda]");
+  if (celda) {
+    if (ignorarClick || suprimirClick) {
+      ignorarClick = false;
+      suprimirClick = false;
+      return;
+    }
+    if (enJuegoActual) toggleMarca(celda);
+    return;
+  }
+
   const el = e.target.closest("[data-accion]");
   if (!el) return;
   const a = el.dataset.accion;
@@ -407,12 +515,87 @@ app.addEventListener("click", (e) => {
   else if (a === "rechazar") pedirRechazo();
   else if (a === "enviar-apuesta") enviarApuesta();
   else if (a === "enviar-subida") enviarSubida();
+  else if (a === "zoom") { zoomNivel = (zoomNivel + 1) % ZOOM_PCT.length; pintar(); }
+  else if (a === "tablero") {
+    const idx = Number(el.dataset.idx);
+    if (Number.isFinite(idx)) {
+      tableroIdx = idx;
+      zoomNivel = 0;
+      pintar();
+    }
+  }
+  else if (a === "tablero-prev") cambiarTablero(-1);
+  else if (a === "tablero-next") cambiarTablero(1);
 });
 
 app.addEventListener("input", (e) => {
   if (e.target.id === "montoApuesta") ui.monto = e.target.value;
   if (e.target.id === "montoSubida") ui.subida = e.target.value;
 });
+
+app.addEventListener("pointerdown", (e) => {
+  const celda = e.target.closest(".celda[data-celda]");
+  if (!celda || !enJuegoActual || e.button !== 0) return;
+  clearTimeout(pressTimer);
+  const x = e.clientX;
+  const y = e.clientY;
+  const mover = (ev) => {
+    if (Math.hypot(ev.clientX - x, ev.clientY - y) > 12) {
+      clearTimeout(pressTimer);
+      pressTimer = null;
+      ignorarClick = true;
+      setTimeout(() => { ignorarClick = false; }, 400);
+    }
+  };
+  const soltar = () => {
+    clearTimeout(pressTimer);
+    pressTimer = null;
+    document.removeEventListener("pointermove", mover);
+    document.removeEventListener("pointerup", soltar);
+    document.removeEventListener("pointercancel", soltar);
+  };
+  document.addEventListener("pointermove", mover);
+  document.addEventListener("pointerup", soltar);
+  document.addEventListener("pointercancel", soltar);
+  pressTimer = setTimeout(() => {
+    const img = celda.querySelector("img");
+    if (img) {
+      abrirCartaCompleta(img.src);
+      suprimirClick = true;
+    }
+  }, 3000);
+});
+
+app.addEventListener("touchstart", (e) => {
+  if (!enJuegoActual || zoomNivel !== 0) return;
+  if (!e.target.closest(".zoom-marco")) return;
+  swipeStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+}, { passive: true });
+
+app.addEventListener("touchend", (e) => {
+  if (!swipeStart) return;
+  const dx = e.changedTouches[0].clientX - swipeStart.x;
+  const dy = e.changedTouches[0].clientY - swipeStart.y;
+  swipeStart = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    ignorarClick = true;
+    setTimeout(() => { ignorarClick = false; }, 400);
+    cambiarTablero(dx < 0 ? 1 : -1);
+  }
+}, { passive: true });
+
+app.addEventListener("contextmenu", (e) => {
+  if (e.target.closest(".celda[data-celda]")) e.preventDefault();
+});
+
+const overlayCarta = document.getElementById("cartaCompleta");
+if (overlayCarta) {
+  overlayCarta.addEventListener("click", () => {
+    if (Date.now() - overlayAbiertaEn < 500) return;
+    overlayCarta.hidden = true;
+    suprimirClick = false;
+  });
+}
 
 cuandoLotListo((detalle) => {
   store = detalle.store;
