@@ -23,6 +23,7 @@ let tableroIdx = 0;
 let zoomNivel = 0;
 const ZOOM_PCT = [100, 150, 225, 325];
 let enJuegoActual = false;
+let anuncioAbierto = false;
 let ignorarClick = false;
 let suprimirClick = false;
 let pressTimer = null;
@@ -85,6 +86,24 @@ function juegoTableroHtml(misTableros, rn, fueraHtml) {
   const puntos = misTableros.map((_, i) => `
     <button class="punto ${i === tableroIdx ? "on" : ""}" type="button" data-accion="tablero" data-idx="${i}" aria-label="Tabla ${i + 1}"></button>`).join("");
 
+  const a = ronda && ronda.anuncio;
+  const abierto = !!(a && a.abierto);
+  const yaReclamo = abierto && (a.reclamos || []).some((x) => x.boardId === t.id);
+  const modosRonda = (ronda && ronda.modos) || {};
+  const ganados = Object.keys(modosRonda).filter((k) => modosRonda[k]);
+  const ganadosHtml = ganados.length
+    ? `<p class="micro">Ya ganados: ${ganados.map(etiquetaModo).join(", ")}.</p>`
+    : "";
+  const banner = abierto
+    ? `<div class="aviso-panel" data-tipo="ok">Hay un reclamo de Lotería. El juego está en pausa; puedes reclamar con otra tabla si te corresponde.</div>`
+    : "";
+  const boton = yaReclamo
+    ? `<button class="btn fantasma btn-ancho" type="button" disabled>Reclamo registrado con esta tabla</button>`
+    : `<button class="btn oro btn-ancho" type="button" data-accion="loteria">Lotería</button>`;
+  const pista = abierto
+    ? "No puedes marcar hasta que el mando cierre el reclamo."
+    : "Mantén una carta 3 segundos para verla completa. Con el zoom al 100 %, desliza para cambiar de tabla.";
+
   return `
     <section class="panel juego-panel">
       <div class="juego-cab">
@@ -94,6 +113,7 @@ function juegoTableroHtml(misTableros, rn, fueraHtml) {
         </div>
         <button class="btn fantasma btn-chico" type="button" data-accion="zoom">Zoom ${pct}%</button>
       </div>
+      ${banner}
       <div class="zoom-marco">
         <div class="zoom-lienzo" style="width:${pct}%">
           <div class="tablero-grid juego-grid">${celdas}</div>
@@ -104,8 +124,9 @@ function juegoTableroHtml(misTableros, rn, fueraHtml) {
         <div class="puntos">${puntos}</div>
         <button class="btn btn-chico" type="button" data-accion="tablero-next" ${misTableros.length < 2 ? "disabled" : ""}>→</button>
       </div>
-      <p class="micro">Mantén una carta 3 segundos para verla completa. Con el zoom al 100 %, desliza para cambiar de tabla.</p>
-      <button class="btn oro btn-ancho" type="button" data-accion="loteria" disabled>Lotería · se activa en la Etapa 4</button>
+      <p class="micro">${pista}</p>
+      ${boton}
+      ${ganadosHtml}
       ${fueraHtml}
     </section>`;
 }
@@ -119,7 +140,7 @@ function cambiarTablero(delta) {
 }
 
 async function toggleMarca(celda) {
-  if (!enJuegoActual) return;
+  if (!enJuegoActual || anuncioAbierto) return;
   const idx = Number(celda.dataset.celda);
   const lista = tablerosDe(yo, rondaN(), tableros);
   const t = lista[tableroIdx];
@@ -141,6 +162,47 @@ function abrirCartaCompleta(src) {
   img.src = src;
   overlay.hidden = false;
   overlayAbiertaEn = Date.now();
+}
+
+async function reclamar() {
+  if (!enJuegoActual) return;
+  const lista = tablerosDe(yo, rondaN(), tableros);
+  const t = lista[tableroIdx];
+  if (!t) return;
+  await accion(() => reclamarLoteria(store, { guestId: yo, boardId: t.id }));
+}
+
+function mostrarGaneSiToca() {
+  const a = ronda && ronda.anuncio;
+  if (!a || a.abierto || !a.resultado) return;
+  const clave = `${a.id}:${a.resultado.cerradaEn || ""}`;
+  if (localStorage.getItem("lot_gane") === clave) return;
+  const ganador = (a.resultado.ganadores || []).find((x) => x.id === yo);
+  const anulado = (a.resultado.anulados || []).find((x) => x.id === yo);
+  if (!ganador && !anulado) return;
+  const modal = document.getElementById("modalGane");
+  const titulo = document.getElementById("ganeTitulo");
+  const texto = document.getElementById("ganeTexto");
+  if (!modal || !titulo || !texto) return;
+
+  if (ganador) {
+    const modos = (ganador.modos || []).map(etiquetaModo).join(" + ");
+    titulo.textContent = ganador.absoluto ? "¡Ganaste el absoluto!" : "¡Ganaste!";
+    texto.textContent = `${modos ? modos + ". " : ""}Recibiste ${fmtNum(ganador.total)} SC.${ganador.absoluto ? " La ronda terminó." : " Tu tabla sigue en juego."}`;
+  } else {
+    const modos = (anulado.modos || []).map(etiquetaModo).join(" + ");
+    titulo.textContent = "El absoluto se impuso";
+    texto.textContent = `${modos ? "Tu reclamo de " + modos + " no se pagó. " : ""}Alguien completó la tabla en esa carta.`;
+  }
+
+  modal.hidden = false;
+  const ok = document.getElementById("ganeOk");
+  if (ok) {
+    ok.onclick = () => {
+      localStorage.setItem("lot_gane", clave);
+      modal.hidden = true;
+    };
+  }
 }
 
 function confirmar(titulo, texto, onOk) {
@@ -376,6 +438,8 @@ function pintar() {
   const fase = estado.fase || FASES.ESPERA;
   const enPrep = fase === FASES.ESPERA || fase === FASES.PREPARACION;
   enJuegoActual = fase === FASES.JUEGO && !g.fuera;
+  const anuncio = ronda && ronda.anuncio;
+  anuncioAbierto = !!(anuncio && anuncio.abierto);
   const misTableros = tablerosDe(yo, rn, tableros);
   const precio = Number(ronda.precioTabla) || AJUSTES_POR_DEFECTO.precioTabla;
   const max = Number(ronda.maxTablas) || AJUSTES_POR_DEFECTO.maxTablas;
@@ -484,6 +548,7 @@ function pintar() {
   }
 
   programarCuenta();
+  mostrarGaneSiToca();
 }
 
 app.addEventListener("click", (e) => {
@@ -526,6 +591,7 @@ app.addEventListener("click", (e) => {
   }
   else if (a === "tablero-prev") cambiarTablero(-1);
   else if (a === "tablero-next") cambiarTablero(1);
+  else if (a === "loteria") reclamar();
 });
 
 app.addEventListener("input", (e) => {

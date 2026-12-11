@@ -54,6 +54,7 @@ function asegurarBarajaSiToca() {
 }
 
 async function siguiente() {
+  if (ronda && ronda.anuncio && ronda.anuncio.abierto) return;
   const aviso = $("#mandoCartaAviso");
   if (aviso) aviso.textContent = "";
   try {
@@ -65,6 +66,7 @@ async function siguiente() {
 }
 
 async function anterior() {
+  if (ronda && ronda.anuncio && ronda.anuncio.abierto) return;
   const aviso = $("#mandoCartaAviso");
   if (aviso) aviso.textContent = "";
   try {
@@ -75,6 +77,7 @@ async function anterior() {
 }
 
 async function barajear() {
+  if (ronda && ronda.anuncio && ronda.anuncio.abierto) return;
   if (!confirm("¿Volver a barajear las 40 cartas?")) return;
   const aviso = $("#mandoCartaAviso");
   if (aviso) aviso.textContent = "";
@@ -82,6 +85,17 @@ async function barajear() {
     await volverABarajear(store);
   } catch (e) {
     if (aviso) aviso.textContent = "No se pudo: " + (e.message || "revisa la conexión.");
+  }
+}
+
+async function quitarAnuncio() {
+  if (!confirm("¿Cerrar el reclamo y pagar a los ganadores?")) return;
+  const aviso = $("#mandoCartaAviso");
+  if (aviso) aviso.textContent = "";
+  try {
+    await cerrarAnuncio(store);
+  } catch (e) {
+    if (aviso) aviso.textContent = "No se pudo cerrar: " + (e.message || "revisa la conexión.");
   }
 }
 
@@ -145,14 +159,26 @@ function pintar() {
       ? `Ciclo ${Number(ronda.ciclo) || 1} · ${indice}/${baraja.length || 40} cartas`
       : "La baraja se prepara al empezar la ronda.";
   }
+  const anuncio = ronda && ronda.anuncio;
+  const abierto = !!(anuncio && anuncio.abierto);
   const btnAnterior = $("#btnAnterior");
-  if (btnAnterior) btnAnterior.disabled = !enJuego || vista <= 0;
+  if (btnAnterior) btnAnterior.disabled = !enJuego || abierto || vista <= 0;
   const btnSiguiente = $("#btnSiguiente");
-  if (btnSiguiente) btnSiguiente.disabled = !enJuego || (baraja.length > 0 && indice >= baraja.length && vista >= indice - 1);
+  if (btnSiguiente) btnSiguiente.disabled = !enJuego || abierto || (baraja.length > 0 && indice >= baraja.length && vista >= indice - 1);
   const btnBarajear = $("#btnBarajear");
-  if (btnBarajear) btnBarajear.disabled = !enJuego || !baraja.length || indice < baraja.length;
+  if (btnBarajear) btnBarajear.disabled = !enJuego || abierto || !baraja.length || indice < baraja.length;
   const btnQuitar = $("#btnQuitarAnuncio");
-  if (btnQuitar) btnQuitar.disabled = true;
+  if (btnQuitar) btnQuitar.disabled = !abierto;
+  const reclamo = $("#mandoReclamo");
+  if (reclamo) {
+    if (abierto) {
+      const res = resumenAnuncio(ronda);
+      const n = res ? (res.ganadores || []).length : 0;
+      reclamo.textContent = `Reclamo de Lotería en curso.${n ? " " + n + " mesa(s)." : ""} Quita el anuncio para pagar.`;
+    } else {
+      reclamo.textContent = "";
+    }
+  }
 
   if (enJuego) asegurarBarajaSiToca();
 
@@ -226,6 +252,8 @@ cuandoLotListo((detalle) => {
   if (btnAnterior) btnAnterior.addEventListener("click", anterior);
   const btnBarajear = $("#btnBarajear");
   if (btnBarajear) btnBarajear.addEventListener("click", barajear);
+  const btnQuitar = $("#btnQuitarAnuncio");
+  if (btnQuitar) btnQuitar.addEventListener("click", quitarAnuncio);
 
   store.estado((e) => { estado = e; pintar(); });
   store.gente((g) => { gente = g || {}; pintar(); });
@@ -241,7 +269,7 @@ cuandoLotError(() => {
   if (btnCerrar) btnCerrar.disabled = true;
   const btnForzar = $("#btnForzarInicio");
   if (btnForzar) btnForzar.disabled = true;
-  ["btnAnterior", "btnSiguiente", "btnBarajear"].forEach((id) => {
+  ["btnAnterior", "btnSiguiente", "btnBarajear", "btnQuitarAnuncio"].forEach((id) => {
     const b = document.getElementById(id);
     if (b) b.disabled = true;
   });

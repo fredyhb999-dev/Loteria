@@ -1,0 +1,314 @@
+/* ============================================================
+   Ganadores y premios
+   Verificación de Lotería, reclamos, empates y pagos.
+   ============================================================ */
+
+const ORDEN_PAGO = ["linea", "esquina", "tache", "marco"];
+
+const NOMBRES_MODO = {
+  linea: "Línea",
+  esquina: "Esquina",
+  tache: "Tache",
+  marco: "Marco",
+  absoluto: "Tabla completa"
+};
+
+function etiquetaModo(id) {
+  return NOMBRES_MODO[id] || id;
+}
+
+function unicosPorDueno(lista) {
+  const vistos = new Set();
+  const salida = [];
+  for (const x of lista || []) {
+    if (!x || !x.dueno || vistos.has(x.dueno)) continue;
+    vistos.add(x.dueno);
+    salida.push(x);
+  }
+  return salida;
+}
+
+function patronCumplido(tablero, patron, setCantadas) {
+  const marcas = tablero && Array.isArray(tablero.marcas) ? tablero.marcas : [];
+  const celdas = tablero && Array.isArray(tablero.celdas) ? tablero.celdas : [];
+  let marcadas = true;
+  let cantadas = true;
+  for (const idx of patron) {
+    if (!marcas[idx]) marcadas = false;
+    if (!setCantadas.has(Number(celdas[idx]))) cantadas = false;
+  }
+  return { ok: marcadas && cantadas, marcadas, cantadas };
+}
+
+function analizarTablero(tablero, cantadas) {
+  const set = new Set((cantadas || []).map(Number));
+  const detalle = {};
+  const modos = [];
+
+  for (const modo of ORDEN_PAGO) {
+    let ok = false;
+    let marcadas = false;
+    for (const patron of patronesDe(modo)) {
+      const r = patronCumplido(tablero, patron, set);
+      if (r.marcadas) marcadas = true;
+      if (r.ok) { ok = true; break; }
+    }
+    detalle[modo] = { ok, marcadas };
+    if (ok) modos.push(modo);
+  }
+
+  const completa = patronCumplido(tablero, PATRONES.completa[0], set);
+  detalle.absoluto = { ok: completa.ok, marcadas: completa.marcadas };
+  return { modos, absoluto: completa.ok, detalle };
+}
+
+function motivoReclamo(analisis, modosGanados) {
+  if (analisis.absoluto) return "";
+  const disponibles = analisis.modos.filter((m) => !(modosGanados && modosGanados[m]));
+  if (disponibles.length) return "";
+  if (analisis.modos.length) return "Los modos que cumples ya se ganaron en esta ronda.";
+  const conMarcas = ORDEN_PAGO.filter((m) => analisis.detalle[m] && analisis.detalle[m].marcadas);
+  if (conMarcas.length) return "Tienes cartas marcadas que todavía no han salido.";
+  return "Todavía no se cumple ningún modo. Revisa tus marcas.";
+}
+
+/* ---------- reclamar Lotería ---------- */
+
+async function reclamarLoteria(store, { guestId, boardId }) {
+  const db = store.db;
+  const refRonda = db.collection(COL.ronda).doc("principal");
+  const refEstado = db.collection(COL.estado).doc("principal");
+  const refTablero = db.collection(COL.tableros).doc(boardId);
+  const refGente = db.collection(COL.gente).doc(guestId);
+
+  return db.runTransaction(async (t) => {
+    const rSnap = await t.get(refRonda);
+    const eSnap = await t.get(refEstado);
+    const bSnap = await t.get(refTablero);
+    const gSnap = await t.get(refGente);
+    if (!rSnap.exists || !eSnap.exists || !bSnap.exists || !gSnap.exists) {
+      throw new Error("Falta información de la ronda.");
+    }
+    const r = rSnap.data();
+    const e = eSnap.data();
+    const b = bSnap.data();
+    const g = gSnap.data();
+
+    if (e.fase !== FASES.JUEGO) throw new Error("La ronda no está en juego.");
+    if (r.terminada) throw new Error("La ronda ya terminó.");
+    if (b.dueno !== guestId) throw new Error("Esa tabla no es tuya.");
+    if (Number(b.ronda) !== Number(r.n)) throw new Error("La tabla no es de esta ronda.");
+    if (g.fuera) throw new Error("Estás fuera de la ronda.");
+
+    const carta = r.baraja && r.vista != null ? r.baraja[r.vista] : null;
+    if (carta == null) throw new Error("Todavía no hay una carta cantada.");
+
+    const analisis = analizarTablero(b, r.cantadas);
+    const modosGanados = r.modos || {};
+    const disponibles = analisis.modos.filter((m) => !modosGanados[m]);
+    if (!analisis.absoluto && !disponibles.length) {
+      throw new Error(motivoReclamo(analisis, modosGanados));
+    }
+
+    const anuncio = r.anuncio || null;
+    if (anuncio && anuncio.abierto && Number(anuncio.carta) !== Number(carta)) {
+      throw new Error("Hay un anuncio pendiente de otra carta.");
+    }
+    if (anuncio && anuncio.abierto && anuncio.absoluto && !analisis.absoluto) {
+      throw new Error("El ganador absoluto se impuso en esta carta.");
+    }
+    if (anuncio && anuncio.abierto && (anuncio.reclamos || []).some((x) => x.boardId === boardId)) {
+      throw new Error("Ya reclamaste con esta tabla.");
+    }
+
+    const claim = {
+      boardId,
+      dueno: guestId,
+      nombre: g.nombre || "Invitado",
+      modos: analisis.absoluto ? [] : disponibles,
+      absoluto: !!analisis.absoluto,
+      carta: Number(carta),
+      en: Date.now()
+    };
+
+    const base = anuncio && anuncio.abierto
+      ? anuncio
+      : {
+        id: "an-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6),
+        abierto: true,
+        carta: Number(carta),
+        creada: Date.now(),
+        absoluto: false,
+        reclamos: [],
+        pozoBase: Number(r.pozoBase) || Number(r.pozo) || 0
+      };
+
+    const nuevo = {
+      ...base,
+      abierto: true,
+      absoluto: !!base.absoluto || !!claim.absoluto,
+      reclamos: [...(base.reclamos || []), claim]
+    };
+
+    t.set(refRonda, {
+      anuncio: nuevo,
+      pozoBase: Number(nuevo.pozoBase) || 0
+    }, { merge: true });
+
+    return { anuncio: nuevo, claim };
+  });
+}
+
+/* ---------- cálculo de premios ---------- */
+
+function calcularPremios(ronda) {
+  const a = ronda && ronda.anuncio;
+  if (!a) return null;
+
+  const base = Number(ronda.pozoBase) || Number(a.pozoBase) || Number(ronda.pozo) || 0;
+  const pozo = Number(ronda.pozo) || 0;
+  const porcentajes = ronda.porcentajes || AJUSTES_POR_DEFECTO.porcentajes;
+  const reclamos = a.reclamos || [];
+  const modosPrevios = ronda.modos || {};
+
+  if (a.absoluto) {
+    const absolutos = unicosPorDueno(reclamos.filter((x) => x.absoluto));
+    const n = absolutos.length;
+    const total = Math.max(0, pozo);
+    const share = n ? Math.floor(total / n) : 0;
+    const sobra = total - share * n;
+    const ganadores = absolutos.map((x, i) => ({
+      id: x.dueno,
+      nombre: x.nombre,
+      total: share + (i < sobra ? 1 : 0),
+      modos: ["absoluto"],
+      absoluto: true
+    }));
+    const anulados = unicosPorDueno(reclamos.filter((x) => !x.absoluto))
+      .map((x) => ({ id: x.dueno, nombre: x.nombre, modos: x.modos || [] }));
+    const modosNuevos = {
+      ...modosPrevios,
+      absoluto: {
+        ganadores: ganadores.map((g) => ({ id: g.id, nombre: g.nombre, total: g.total })),
+        premio: total,
+        porcentaje: Number(porcentajes.absoluto) || 0
+      }
+    };
+    return {
+      id: a.id, abierto: !!a.abierto, absoluto: true,
+      base, pozo, pozoFinal: 0,
+      ganadores, detalle: [], anulados,
+      modosNuevos, terminada: true
+    };
+  }
+
+  const detalle = [];
+  const porDueno = new Map();
+
+  for (const modo of ORDEN_PAGO) {
+    const claims = unicosPorDueno(reclamos.filter((x) => (x.modos || []).includes(modo)));
+    if (!claims.length || modosPrevios[modo]) continue;
+    const porcentaje = Number(porcentajes[modo]) || 0;
+    const premio = Math.floor(base * porcentaje / 100);
+    const n = claims.length;
+    if (premio <= 0 || !n) continue;
+    const share = Math.floor(premio / n);
+    const sobra = premio - share * n;
+    const ganadores = claims.map((x, i) => {
+      const monto = share + (i < sobra ? 1 : 0);
+      const prev = porDueno.get(x.dueno) || { total: 0, modos: [], nombre: x.nombre };
+      prev.total += monto;
+      if (!prev.modos.includes(modo)) prev.modos.push(modo);
+      porDueno.set(x.dueno, prev);
+      return { id: x.dueno, nombre: x.nombre, total: monto };
+    });
+    detalle.push({ modo, nombre: etiquetaModo(modo), porcentaje, premio, ganadores });
+  }
+
+  const pagado = detalle.reduce((s, d) => s + d.premio, 0);
+  const pozoFinal = Math.max(0, pozo - pagado);
+  const ganadores = Array.from(porDueno.entries()).map(([id, v]) => ({
+    id, nombre: v.nombre, total: v.total, modos: v.modos
+  }));
+  const modosNuevos = { ...modosPrevios };
+  for (const d of detalle) {
+    modosNuevos[d.modo] = { ganadores: d.ganadores, premio: d.premio, porcentaje: d.porcentaje };
+  }
+
+  return {
+    id: a.id, abierto: !!a.abierto, absoluto: false,
+    base, pozo, pozoFinal,
+    ganadores, detalle, anulados: [],
+    modosNuevos, terminada: false
+  };
+}
+
+/* ---------- cerrar el anuncio y pagar ---------- */
+
+async function cerrarAnuncio(store) {
+  const db = store.db;
+  const refRonda = db.collection(COL.ronda).doc("principal");
+  const refEstado = db.collection(COL.estado).doc("principal");
+
+  return db.runTransaction(async (t) => {
+    const rSnap = await t.get(refRonda);
+    const eSnap = await t.get(refEstado);
+    if (!rSnap.exists || !eSnap.exists) throw new Error("La ronda no está lista.");
+    const r = rSnap.data();
+    const e = eSnap.data();
+    if (e.fase !== FASES.JUEGO) throw new Error("La ronda no está en juego.");
+    if (!r.anuncio || !r.anuncio.abierto) throw new Error("No hay un reclamo abierto.");
+
+    const res = calcularPremios(r);
+    if (!res) throw new Error("No se pudo calcular el premio.");
+    const ids = res.ganadores.map((g) => g.id);
+    const refs = {};
+    const docs = {};
+    for (const id of ids) {
+      const ref = db.collection(COL.gente).doc(id);
+      refs[id] = ref;
+      const s = await t.get(ref);
+      if (!s.exists) throw new Error("Falta un ganador en la lista.");
+      docs[id] = s.data();
+    }
+
+    const resultado = { ...res, abierto: false, cerradaEn: Date.now() };
+    const anuncio = { ...r.anuncio, abierto: false, resultado };
+
+    for (const g of res.ganadores) {
+      t.set(refs[g.id], {
+        saldo: (Number(docs[g.id].saldo) || 0) + g.total,
+        premios: (Number(docs[g.id].premios) || 0) + g.total
+      }, { merge: true });
+    }
+
+    if (res.terminada) {
+      t.set(refRonda, {
+        pozo: 0,
+        modos: res.modosNuevos,
+        terminada: true,
+        ganadorAbsoluto: res.ganadores,
+        anuncio
+      }, { merge: true });
+      t.set(refEstado, { fase: FASES.TERMINADA, terminadaEn: Date.now() }, { merge: true });
+    } else {
+      t.set(refRonda, {
+        pozo: res.pozoFinal,
+        modos: res.modosNuevos,
+        anuncio
+      }, { merge: true });
+    }
+
+    return { resultado, pozo: res.pozoFinal, modos: res.modosNuevos };
+  });
+}
+
+function resumenAnuncio(ronda) {
+  const a = ronda && ronda.anuncio;
+  if (!a) return null;
+  if (!a.abierto && a.resultado) {
+    return { ...a.resultado, abierto: false, id: a.id, carta: a.carta };
+  }
+  const res = calcularPremios(ronda);
+  return res ? { ...res, abierto: true, carta: a.carta } : null;
+}

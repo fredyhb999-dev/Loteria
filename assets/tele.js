@@ -12,6 +12,10 @@ let cuentaTimer = null;
 let RIMAS = {};
 let ultimaCartaClave = "";
 let rimaToken = 0;
+let audioCtx = null;
+let ultimoAnuncioId = "";
+let fuegosRaf = 0;
+let fuegosParticulas = [];
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -50,6 +54,8 @@ function programarRima(n) {
 
 function activarSonido() {
   try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
     const u = new SpeechSynthesisUtterance("Sonido activado.");
     u.lang = "es-MX";
     speechSynthesis.speak(u);
@@ -59,6 +65,133 @@ function activarSonido() {
       b.disabled = true;
     }
   } catch (e) {}
+}
+
+function sonarFanfarria() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = audioCtx;
+    if (ctx.state === "suspended") ctx.resume();
+    const ahora = ctx.currentTime;
+    const notas = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+    notas.forEach((f, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = "triangle";
+      o.frequency.value = f;
+      const t = ahora + i * 0.16;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.18, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(t);
+      o.stop(t + 0.34);
+    });
+  } catch (e) {}
+}
+
+function iniciarFuegos(duracion = 4500) {
+  const canvas = document.getElementById("fuegos");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  cancelAnimationFrame(fuegosRaf);
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  fuegosParticulas = [];
+  const colores = ["#f0cf8b", "#d8a84e", "#ff7a59", "#9be3c2", "#fff4d6"];
+  const crear = (x, y) => {
+    const n = 26 + Math.floor(Math.random() * 18);
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const vel = 1.5 + Math.random() * 3.6;
+      fuegosParticulas.push({
+        x, y,
+        vx: Math.cos(ang) * vel,
+        vy: Math.sin(ang) * vel,
+        vida: 1,
+        color: colores[Math.floor(Math.random() * colores.length)]
+      });
+    }
+  };
+  const fin = Date.now() + duracion;
+  let ultimoBum = 0;
+  const bucle = () => {
+    const now = Date.now();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (now < fin && now - ultimoBum > 320) {
+      ultimoBum = now;
+      crear(canvas.width * (0.2 + Math.random() * 0.6), canvas.height * (0.15 + Math.random() * 0.35));
+    }
+    fuegosParticulas = fuegosParticulas.filter((p) => p.vida > 0.02);
+    for (const p of fuegosParticulas) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.03;
+      p.vx *= 0.985;
+      p.vy *= 0.985;
+      p.vida *= 0.985;
+      ctx.globalAlpha = Math.max(0, p.vida);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (now < fin || fuegosParticulas.length) {
+      fuegosRaf = requestAnimationFrame(bucle);
+    } else {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  };
+  bucle();
+}
+
+function pintarAnuncio() {
+  const cont = document.getElementById("anuncioGanador");
+  if (!cont) return;
+  const a = ronda && ronda.anuncio;
+  const res = a ? resumenAnuncio(ronda) : null;
+  const visible = !!(a && res && (a.abierto || (res.absoluto && !a.abierto)));
+  cont.hidden = !visible;
+  if (!visible) return;
+
+  const kicker = document.getElementById("anuncioKicker");
+  const titulo = document.getElementById("anuncioTitulo");
+  const detalle = document.getElementById("anuncioDetalle");
+  const pie = document.getElementById("anuncioPie");
+  if (!kicker || !titulo || !detalle || !pie) return;
+
+  kicker.textContent = res.absoluto ? "Ganador absoluto" : "Lotería";
+  titulo.textContent = res.absoluto
+    ? "¡Tabla completa!"
+    : `¡${(res.ganadores || []).length === 1 ? "Ganador" : "Ganadores"}!`;
+
+  const partes = [];
+  partes.push(`<p class="anuncio-pozo">Pozo de la ronda: <b>${fmtNum(res.base)} SC</b>${res.abierto ? "" : ` · queda: <b>${fmtNum(res.pozoFinal)} SC</b>`}</p>`);
+  for (const d of res.detalle || []) {
+    const quienes = (d.ganadores || []).map((g) => `${esc(g.nombre)} <b>${fmtNum(g.total)} SC</b>`).join(" · ");
+    partes.push(`<p><span class="modo">${esc(d.nombre)}</span> <span class="pct">${d.porcentaje} %</span> — ${quienes}</p>`);
+  }
+  if (res.absoluto && (res.ganadores || []).length) {
+    const pctAbs = res.modosNuevos && res.modosNuevos.absoluto ? res.modosNuevos.absoluto.porcentaje : "";
+    const quienes = res.ganadores.map((g) => `${esc(g.nombre)} <b>${fmtNum(g.total)} SC</b>`).join(" · ");
+    partes.push(`<p><span class="modo">Tabla completa</span> ${pctAbs !== "" ? `<span class="pct">${pctAbs} %</span>` : ""} — ${quienes}</p>`);
+  }
+  if (res.anulados && res.anulados.length) {
+    partes.push(`<p class="anulados">El absoluto se impuso: ${res.anulados.map((x) => esc(x.nombre)).join(", ")} no cobran su modo.</p>`);
+  }
+  detalle.innerHTML = partes.join("");
+  pie.textContent = res.abierto
+    ? "Reclamo en curso. El mando cerrará el anuncio para pagar."
+    : "Pago confirmado.";
+
+  if (a.id !== ultimoAnuncioId) {
+    ultimoAnuncioId = a.id;
+    iniciarFuegos(4500);
+    sonarFanfarria();
+  }
 }
 
 cargarRimas();
@@ -205,6 +338,7 @@ function pintar() {
   }
 
   programarCuenta();
+  pintarAnuncio();
 }
 
 cuandoLotListo((detalle) => {
@@ -229,4 +363,6 @@ cuandoLotError(() => {
     carta.hidden = true;
     carta.innerHTML = "";
   }
+  const anuncio = document.getElementById("anuncioGanador");
+  if (anuncio) anuncio.hidden = true;
 });
