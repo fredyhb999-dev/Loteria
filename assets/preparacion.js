@@ -64,6 +64,7 @@ function motivoFueraTexto(g) {
     "no-juego": "Elegiste no jugar esta ronda.",
     rechazo: "Rechazaste la apuesta.",
     "sin-saldo": "No te alcanzaba para una tabla.",
+    "sin-tabla": "No compraste una tabla antes de empezar.",
     ausente: "No estabas listo a tiempo.",
     sacado: "El organizador te sacó de la ronda."
   }[(g && g.motivoFuera) || ""] || "Quedaste fuera de esta ronda.";
@@ -443,15 +444,13 @@ async function verificarInicio(store, { gente, ronda }) {
   const precio = Number(ronda.precioTabla) || Number(AJUSTES_POR_DEFECTO.precioTabla);
   const conTabla = jugadores.filter((g) => tieneTabla(g, rondaN));
   const sinTabla = jugadores.filter((g) => !tieneTabla(g, rondaN));
-  const sinSaldo = sinTabla.filter((g) => (Number(g.saldo) || 0) < precio);
-  const puedenComprar = sinTabla.filter((g) => (Number(g.saldo) || 0) >= precio);
 
-  if (puedenComprar.length) return { iniciado: false, motivo: "faltan-tablas" };
   if (!conTabla.length) return { iniciado: false, motivo: "sin-tablas" };
   if (!conTabla.every((g) => g.listo)) return { iniciado: false, motivo: "faltan-listos" };
 
-  for (const g of sinSaldo) {
-    await store.setGente(g.id, { fuera: true, listo: true, motivoFuera: "sin-saldo", fueraEn: Date.now() });
+  for (const g of sinTabla) {
+    const motivo = (Number(g.saldo) || 0) < precio ? "sin-saldo" : "sin-tabla";
+    await store.setGente(g.id, { fuera: true, listo: true, motivoFuera: motivo, fueraEn: Date.now() });
   }
 
   const cuentaHasta = Date.now() + 5000;
@@ -459,7 +458,7 @@ async function verificarInicio(store, { gente, ronda }) {
     if (actual.fase !== FASES.ESPERA && actual.fase !== FASES.PREPARACION) return null;
     return { fase: FASES.CUENTA, cuentaHasta, inicioCuenta: Date.now(), ronda: rondaN };
   }, true);
-  return { iniciado: !!res, cuentaHasta, fuera: sinSaldo.map((g) => g.nombre) };
+  return { iniciado: !!res, cuentaHasta, fuera: sinTabla.map((g) => g.nombre) };
 }
 
 async function forzarInicio(store, { gente, ronda }) {

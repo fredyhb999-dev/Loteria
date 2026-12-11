@@ -273,9 +273,9 @@ a{color:var(--oro-2)}
 
 /* ---------- QR en la tele ---------- */
 .qr-panel{
-  position:fixed;right:clamp(16px,3.5vw,52px);bottom:clamp(62px,9vh,94px);z-index:6;
+  position:fixed;left:clamp(20px,30vw,620px);right:auto;bottom:clamp(62px,9vh,94px);z-index:6;
   display:flex;align-items:center;gap:clamp(12px,2vw,24px);
-  max-width:min(68vw,940px);padding:clamp(12px,1.8vw,20px);
+  max-width:min(62vw,980px);padding:clamp(12px,1.8vw,20px);
   background:linear-gradient(180deg,rgba(7,27,36,.94),rgba(5,18,25,.96));
   border:1px solid rgba(216,168,78,.45);border-radius:20px;
   box-shadow:0 26px 60px rgba(0,0,0,.55);backdrop-filter:blur(10px);
@@ -314,6 +314,8 @@ a{color:var(--oro-2)}
   }
   .qr{width:clamp(140px,32vw,200px)}
   .qr-listas{min-width:0;width:100%}
+  .anuncio-ganador,.ranking-tele{padding:16px;justify-content:center}
+  .anuncio-caja,.ranking-tele .anuncio-caja{max-width:92vw}
 }
 @media (max-width:520px){
   .grid-control{grid-template-columns:1fr}
@@ -451,13 +453,13 @@ a{color:var(--oro-2)}
 
 /* ---------- Etapa 4: ganadores ---------- */
 .anuncio-ganador{
-  position:fixed;inset:0;z-index:55;display:grid;place-items:center;
-  padding:clamp(16px,4vw,48px);
+  position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:flex-start;
+  padding:clamp(16px,4vw,48px) clamp(16px,4vw,48px) clamp(16px,4vw,48px) clamp(20px,30vw,620px);
   background:radial-gradient(circle at 50% 40%,rgba(8,35,46,.93),rgba(2,10,14,.97));
 }
 .fuegos{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .anuncio-caja{
-  position:relative;z-index:2;max-width:min(92vw,1000px);
+  position:relative;z-index:2;max-width:min(62vw,980px);
   padding:clamp(20px,3vw,40px);text-align:center;
   background:rgba(4,18,24,.82);border:1px solid rgba(216,168,78,.5);
   border-radius:26px;box-shadow:0 30px 70px rgba(0,0,0,.6);backdrop-filter:blur(8px);
@@ -501,11 +503,11 @@ a{color:var(--oro-2)}
 #controlAviso[data-tipo="ok"],#mandoControlAviso[data-tipo="ok"]{color:#9be3c2}
 #controlAviso[data-tipo="error"],#mandoControlAviso[data-tipo="error"]{color:#ffb4a8}
 .ranking-tele{
-  position:fixed;inset:0;z-index:57;display:grid;place-items:center;
-  padding:clamp(16px,4vw,48px);
+  position:fixed;inset:0;z-index:57;display:flex;align-items:center;justify-content:flex-start;
+  padding:clamp(16px,4vw,48px) clamp(16px,4vw,48px) clamp(16px,4vw,48px) clamp(20px,30vw,620px);
   background:radial-gradient(circle at 50% 40%,rgba(8,35,46,.95),rgba(2,10,14,.98));
 }
-.ranking-tele .anuncio-caja{max-width:min(92vw,900px);width:100%}
+.ranking-tele .anuncio-caja{max-width:min(62vw,980px);width:100%}
 .ranking-tele h2{
   font-family:Fraunces,serif;font-size:clamp(2rem,4vw,3.2rem);
   margin:0 0 16px;color:var(--oro-2);

@@ -43,7 +43,9 @@
 - «No juego» saca al jugador de la ronda con la misma regla del rechazo.
 - El panel y el mando pueden sacar a un jugador.
 - Para oprimir «Jugar» se necesita al menos una tabla.
-- Cuando todos los jugadores conectados están listos, se avisa y empieza una cuenta regresiva de 5 segundos, con el reloj a la izquierda y el número a la derecha.
+- Para empezar solo cuentan los invitados que ya entraron y tienen al menos una tabla. Los registrados que no entraron no bloquean el inicio.
+- Los que entraron pero no compraron tabla quedan fuera cuando empieza la ronda, con su aviso.
+- Cuando todos los jugadores conectados con tabla están listos, se avisa y empieza una cuenta regresiva de 5 segundos, con el reloj a la izquierda y el número a la derecha.
 
 ## 6. El juego
 
