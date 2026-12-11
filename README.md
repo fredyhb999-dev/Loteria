@@ -46,6 +46,12 @@ powershell -ExecutionPolicy Bypass -File .\verificar.ps1
 
 El comando revisa archivos, las 40 cartas, el JSON de rimas, la sintaxis del JavaScript y el HTML. Debe terminar en «Verificación en verde».
 
+## Publicar y probar
+
+- [Cómo publicar en GitHub Pages](docs/publicar.md).
+- [Pruebas en celular y computadora](docs/pruebas.md).
+- [Rimas de las cartas](docs/rimas.md).
+
 ## Reglas
 
 Las reglas completas están en [`docs/reglas.md`](docs/reglas.md).

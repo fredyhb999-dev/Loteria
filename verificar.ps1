@@ -15,7 +15,8 @@ $archivos = @(
   "assets\estilos.css", "assets\datos.js", "assets\nucleo.js", "assets\base.js",
   "assets\rimas.json", "assets\reverso.jpg", "assets\reloj.png", "assets\icono.ico",
   "assets\icono.png", "assets\fondos\celular.jpg", "assets\fondos\tele.jpg",
-  "firestore.rules", "README.md", "docs\reglas.md"
+  "firestore.rules", "README.md", "docs\reglas.md",
+  "docs\publicar.md", "docs\rimas.md", "docs\pruebas.md"
 )
 foreach ($rel in $archivos) {
   $ruta = Join-Path $raiz $rel
