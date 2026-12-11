@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#061923">
+<title>Lotería de Año Nuevo · Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;0,9..144,900;1,9..144,600;1,9..144,700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/estilos.css">
+<link rel="icon" href="assets/icono.ico" sizes="any">
+<link rel="apple-touch-icon" href="assets/icono.png">
+</head>
+<body class="panel-admin">
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">★</span>
+    <div>
+      <strong>Lotería de Año Nuevo</strong>
+      <small>Panel de la noche</small>
+    </div>
+  </div>
+  <span class="badge">Panel</span>
+  <span class="estado-base" data-estado-base>Conectando…</span>
+</header>
+
+<main id="app" class="pantalla">
+  <section class="panel">
+    <h1>Panel <em>de Año Nuevo</em></h1>
+    <p class="micro">Registra a los invitados antes de la partida.</p>
+    <div class="estado-base" data-estado-base>Conectando…</div>
+
+    <div class="fichas">
+      <div class="ficha"><span>Registrados</span><b data-total>0</b></div>
+      <div class="ficha"><span>Ya entraron</span><b data-dentro>0</b></div>
+      <div class="ficha"><span>Faltan</span><b data-faltan>0</b></div>
+    </div>
+
+    <form id="formInvitado" class="form-fila" autocomplete="off">
+      <label class="sr-only" for="nombreInvitado">Nombre del invitado</label>
+      <input id="nombreInvitado" type="text" maxlength="30" placeholder="Nombre del invitado" required disabled>
+      <button class="btn oro" type="submit" disabled>Agregar</button>
+    </form>
+
+    <div id="avisoPanel" class="aviso-panel" hidden></div>
+
+    <div class="lista-cabecera">
+      <h2>Invitados</h2>
+      <button id="btnVaciar" class="btn fantasma btn-chico" type="button" disabled>Vaciar lista</button>
+    </div>
+    <ul id="listaInvitados" class="lista-gente"></ul>
+
+    <div class="qr-enlace">
+      <div>
+        <span class="micro">Enlace de entrada</span>
+        <code id="urlEntrada">—</code>
+      </div>
+      <button id="btnCopiar" class="btn fantasma btn-chico" type="button">Copiar</button>
+    </div>
+    <p class="micro" id="notaQRPanel">El QR está oculto.</p>
+
+    <nav class="links-base">
+      <a href="index.html">Entrada</a>
+      <a href="tele.html">Tele</a>
+      <a href="mando.html">Mando</a>
+    </nav>
+  </section>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="assets/datos.js"></script>
+<script src="assets/nucleo.js"></script>
+<script src="assets/base.js"></script>
+<script src="assets/panel.js"></script>
+</body>
+</html>

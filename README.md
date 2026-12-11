@@ -1,0 +1,51 @@
+# Lotería de Año Nuevo
+
+Juego familiar de lotería mexicana con cartas personalizadas, SnowCoins y partidas en vivo desde el celular, el mando y la tele.
+
+## Cómo está armado
+
+- HTML, CSS y JavaScript directos, sin compilación.
+- Firebase Firestore del proyecto `navidad-mision`, con colecciones que empiezan con `lot_`.
+- Las 40 cartas, los fondos, el reloj y el icono viven en `assets/`.
+- Las rimas de las cartas viven en `assets/rimas.json`.
+
+## Estructura
+
+| Archivo | Para qué sirve |
+| --- | --- |
+| `index.html` | Entrada de los invitados. |
+| `juego.html` | Celular de cada jugador. |
+| `mando.html` | Control de la partida: cartas, QR y administración. |
+| `tele.html` | Pantalla grande conectada por HDMI. |
+| `panel.html` | Panel de respaldo en la computadora. |
+| `assets/nucleo.js` | Conexión con Firestore. |
+| `assets/datos.js` | Cartas, modos y reglas base. |
+| `assets/base.js` | Arranque y prueba de conexión. |
+| `assets/entrada.js`, `panel.js`, `mando.js`, `tele.js`, `juego.js` | Lógica de cada pantalla. |
+| `assets/rimas.json` | Rima de cada carta. |
+| `firestore.rules` | Reglas de Firestore del proyecto. |
+| `docs/reglas.md` | Reglas completas del juego. |
+
+## Cómo abrirlo
+
+En local, desde esta carpeta:
+
+```powershell
+python -m http.server 8080
+```
+
+Después abre `http://localhost:8080/` en el navegador.
+
+Para el evento se publica en GitHub Pages. No abras los archivos con doble clic: el JSON de rimas y Firebase necesitan un servidor.
+
+## Verificación
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\verificar.ps1
+```
+
+El comando revisa archivos, las 40 cartas, el JSON de rimas, la sintaxis del JavaScript y el HTML. Debe terminar en «Verificación en verde».
+
+## Reglas
+
+Las reglas completas están en [`docs/reglas.md`](docs/reglas.md).

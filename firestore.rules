@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /nv_estado/{doc} { allow read, write: if true; }
+    match /nv_contenido/{doc} { allow read, write: if true; }
+    match /nv_gente/{doc} { allow read, write: if true; }
+    match /nv_misiones/{doc} { allow read, write: if true; }
+    match /nv_eventos/{doc} { allow read, write: if true; }
+    match /nv_votos/{documento} { allow read, write: if true; }
+    match /nv_subasta/{documento} { allow read, write: if true; }
+
+    match /lot_estado/{doc} { allow read, write: if true; }
+    match /lot_ajustes/{doc} { allow read, write: if true; }
+    match /lot_gente/{doc} { allow read, write: if true; }
+    match /lot_ronda/{doc} { allow read, write: if true; }
+    match /lot_tableros/{doc} { allow read, write: if true; }
+    match /lot_apuestas/{doc} { allow read, write: if true; }
+    match /lot_eventos/{doc} { allow read, write: if true; }
+  }
+}

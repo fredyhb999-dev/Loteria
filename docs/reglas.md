@@ -1,0 +1,115 @@
+# Reglas de la Lotería de Año Nuevo
+
+## 1. Participantes y saldo
+
+- Los invitados se registran antes de la partida en el panel.
+- Cada uno entra escaneando el QR y elige su nombre de la lista.
+- Cada quien juega en su propio celular.
+- Todos empiezan con 1000 SnowCoins (SC).
+- Si a alguien no le alcanza para una tabla, queda fuera de esa ronda. Se avisa en la tele y en los celulares sin mostrar montos ni saldos.
+
+## 2. La ronda
+
+- Una ronda abarca la baraja completa.
+- Agotar la baraja no termina la ronda: habilita el botón «Volver a barajear», que revuelve las 40 cartas y sigue el juego.
+- La ronda termina por un ganador absoluto o cuando en el panel o en el mando se oprime «Terminar ronda».
+
+## 3. Tablas
+
+- Las tablas son de 4 x 4 con 16 cartas distintas, tomadas de las 40 de la baraja.
+- Cada quien puede comprar hasta 5 tablas por ronda, de una en una.
+- El precio de la tabla se define en el panel y se descuenta al comprar.
+- Todo el dinero de las compras entra al pozo común.
+- Las compras se hacen antes de la primera carta. «Jugar» cierra las compras de ese jugador.
+- Las tablas de quien rechaza una apuesta o sale de la ronda se guardan para la siguiente ronda. Al terminar una ronda con devolución, esas tablas se borran.
+
+## 4. Apuestas
+
+- Una sola persona por ronda puede iniciar una apuesta.
+- El máximo de la apuesta es el saldo más bajo entre los jugadores que tienen al menos una tabla y siguen en la apuesta.
+- Si ese mínimo es 0, no se puede iniciar la apuesta.
+- Mientras la apuesta está pendiente, nadie compra tablas ni oprime «Jugar».
+- Todos los jugadores elegibles responden: aceptar, rechazar o subir.
+- La subida solo la puede hacer otra persona, una sola vez, y el monto nuevo tampoco puede pasar el tope.
+- Si el que propuso la apuesta rechaza una subida, queda fuera; la subida sigue con los demás.
+- Al cerrar la apuesta:
+  - Con dos o más jugadores que aceptaron el monto final, se descuenta a cada uno en ese momento y el dinero entra al pozo.
+  - Si solo queda uno, la apuesta se cancela y no se descuenta nada.
+- El pozo no se paga automáticamente: solo se cobra al ganar un modo o el absoluto.
+- Quien rechaza pierde el dinero de sus tablas, que se queda en el pozo, y no juega esa ronda.
+
+## 5. Preparación e inicio
+
+- «No juego» saca al jugador de la ronda con la misma regla del rechazo.
+- El panel y el mando pueden sacar a un jugador.
+- Para oprimir «Jugar» se necesita al menos una tabla.
+- Cuando todos los jugadores conectados están listos, se avisa y empieza una cuenta regresiva de 5 segundos, con el reloj a la izquierda y el número a la derecha.
+
+## 6. El juego
+
+- El mando saca las cartas: siguiente, anterior, quitar anuncio y volver a barajear.
+- La tele muestra la baraja en la esquina superior derecha, la carta que sale, la animación y el pozo.
+- La tele lee la rima de cada carta con la voz del navegador, si la rima está escrita.
+- En el celular, un toque marca la carta y otro la desmarca.
+- Mantener una carta 3 segundos la muestra a pantalla completa; otro toque regresa.
+- El zoom tiene cuatro pasos: tres acercamientos y el regreso al 100 %. Con zoom se puede mover por la tabla.
+- Con el zoom al 100 %, un deslizamiento cambia de tabla en forma de carrusel, incluida la vuelta de la última a la primera.
+- Se puede marcar cualquier carta, aunque todavía no se haya cantado. La verificación al gritar «Lotería» detecta errores y trampas.
+
+## 7. Ganadores
+
+Los modos de la tabla son:
+
+- **Línea**: cualquier fila o columna completa. Las diagonales no cuentan.
+- **Esquina**: las cuatro esquinas.
+- **Tache**: las dos diagonales completas, 8 casillas.
+- **Marco**: todas las casillas del borde, 12 casillas.
+- **Tabla completa**: las 16 casillas. Es el ganador absoluto.
+
+Cada tabla tiene su botón «Lotería». Al oprimirlo, la app verifica el modo con las cartas ya cantadas.
+
+- Cada modo se puede ganar una sola vez por ronda. Al ganarse, se desactiva para todos.
+- Los reclamos de una carta siguen abiertos hasta que se quita el anuncio o se pasa a la siguiente carta.
+- Si dos o más reclaman el mismo modo en la misma carta, el premio se divide en partes iguales.
+- Si una persona reclama dos modos, se le pagan los dos.
+- Si en esa carta alguien logra el absoluto, el absoluto manda: no se paga ningún modo de esa carta y se avisa en la tele y en los celulares.
+- Si dos logran el absoluto en la misma carta, el resto del pozo se divide entre ellos.
+- El ganador absoluto termina la ronda.
+
+## 8. Premios
+
+- En el panel se define el porcentaje de cada modo y del absoluto.
+- Los cuatro modos más el absoluto deben sumar exactamente 100 %.
+- Cada modo debe valer menos que el absoluto.
+- Cada ganador de modo recibe su porcentaje del pozo original, no de lo que quede después de otros pagos.
+- El absoluto recibe el resto del pozo, incluidos los modos que nadie reclamó.
+- Los premios se suman al saldo en el momento de ganar.
+
+## 9. Cierres y reinicios
+
+- **Terminar ronda**: muestra el pozo, pide confirmación, avisa en la tele y en los celulares y devuelve lo que quede del pozo en proporción a lo que puso cada quien. Las tablas guardadas de esa ronda se borran.
+- **Terminar juego**: cierra todo y muestra el ranking por los premios ganados durante la noche. Si se oprime a media ronda, primero devuelve el pozo activo en proporción y luego muestra el ranking.
+- **Comenzar juego**: borra la partida anterior, devuelve los saldos a 1000 y conserva solo la lista de invitados y la configuración.
+- **Ranking**: se puede abrir en cualquier momento; muestra premios ganados, saldos y quiénes están fuera.
+
+## 10. Panel y mando
+
+- El mando tiene dos pestañas: **Juego** y **Control**.
+- **Juego**: mostrar u ocultar el QR, carta siguiente, carta anterior, quitar anuncio y volver a barajear.
+- **Control**: sacar jugador, ajustar SnowCoins, terminar ronda, terminar juego, comenzar juego y ranking.
+- El panel de la computadora tiene las mismas acciones de control y sirve de respaldo.
+- Las acciones delicadas piden confirmación. «Comenzar juego» pide doble confirmación.
+- **Ajustar SnowCoins**: suma o resta saldo a un jugador, con nota opcional. Es privado, no se anuncia a los demás, no entra al pozo y no cuenta como premio para el ranking. No se puede usar mientras hay una apuesta pendiente.
+
+## 11. Rimas
+
+- Cada carta tiene una rima en `assets/rimas.json`, relacionada por su número: `01` a `40`.
+- Si la rima está vacía, la carta se muestra y no se dice nada.
+- La tele lee la rima después de voltear la carta. Si se pasa a otra carta, se corta la rima anterior.
+- El botón «Activar sonido» de la tele habilita la voz; el navegador lo exige.
+
+## 12. Base técnica
+
+- Firestore del proyecto `navidad-mision`, con colecciones `lot_estado`, `lot_ajustes`, `lot_gente`, `lot_ronda`, `lot_tableros`, `lot_apuestas` y `lot_eventos`.
+- Las imágenes viven en el repositorio, no en Firebase Storage.
+- El QR apunta a la entrada publicada en GitHub Pages.

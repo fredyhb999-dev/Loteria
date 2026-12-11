@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#061923">
+<title>Lotería de Año Nuevo · Mando</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;0,9..144,900;1,9..144,600;1,9..144,700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/estilos.css">
+<link rel="icon" href="assets/icono.ico" sizes="any">
+<link rel="apple-touch-icon" href="assets/icono.png">
+</head>
+<body class="mando">
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">★</span>
+    <div>
+      <strong>Lotería de Año Nuevo</strong>
+      <small>Mando de la noche</small>
+    </div>
+  </div>
+  <span class="badge">Mando</span>
+  <span class="estado-base" data-estado-base>Conectando…</span>
+</header>
+
+<main id="app" class="pantalla">
+  <section class="panel">
+    <h1>Mando <em>de la noche</em></h1>
+    <p class="micro">Cartas, QR y control de la partida.</p>
+
+    <div class="mando-tabs" role="tablist">
+      <button class="tab on" type="button" role="tab" aria-selected="true" data-pestana="juego">Juego</button>
+      <button class="tab" type="button" role="tab" aria-selected="false" data-pestana="control">Control</button>
+    </div>
+
+    <div id="pestanaJuego" class="mando-panel">
+      <div class="caja-qr">
+        <p class="kicker">Entrada</p>
+        <h2>QR para los invitados</h2>
+        <button id="btnQR" class="btn oro btn-ancho" type="button" disabled>Mostrar QR en la tele</button>
+        <p class="micro" id="qrNota">Conectando…</p>
+        <code id="urlMando">—</code>
+      </div>
+      <div class="placeholder">Los botones de cartas se activan en la Etapa 3.</div>
+    </div>
+
+    <div id="pestanaControl" class="mando-panel" hidden>
+      <div class="grid-control">
+        <button class="btn" type="button" disabled>Sacar jugador</button>
+        <button class="btn" type="button" disabled>Ajustar SnowCoins</button>
+        <button class="btn" type="button" disabled>Terminar ronda</button>
+        <button class="btn" type="button" disabled>Terminar juego</button>
+        <button class="btn peligro" type="button" disabled>Comenzar juego</button>
+        <button class="btn" type="button" disabled>Ranking</button>
+      </div>
+      <p class="micro" style="margin-top:12px">Estos controles se activan en la Etapa 5.</p>
+    </div>
+
+    <div class="fichas">
+      <div class="ficha"><span>Invitados</span><b data-invitados>0</b></div>
+      <div class="ficha"><span>Ya entraron</span><b data-dentro>0</b></div>
+      <div class="ficha"><span>Faltan</span><b data-faltan>0</b></div>
+    </div>
+
+    <nav class="links-base">
+      <a href="index.html">Entrada</a>
+      <a href="tele.html">Tele</a>
+      <a href="panel.html">Panel</a>
+    </nav>
+  </section>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="assets/datos.js"></script>
+<script src="assets/nucleo.js"></script>
+<script src="assets/base.js"></script>
+<script src="assets/mando.js"></script>
+</body>
+</html>
