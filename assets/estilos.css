@@ -484,3 +484,36 @@ a{color:var(--oro-2)}
 .gane-caja{text-align:center}
 .gane-caja h2{font-size:1.8rem}
 .gane-caja .btn{margin-top:16px}
+
+/* ---------- Etapa 5: controles y ranking ---------- */
+.ranking-caja{
+  margin-top:10px;padding:10px 12px;border:1px solid rgba(216,168,78,.3);
+  border-radius:14px;background:rgba(0,0,0,.2);display:flex;flex-direction:column;gap:4px;
+}
+.ranking-fila{
+  display:grid;grid-template-columns:22px 1fr auto auto;gap:8px;align-items:baseline;
+  font-size:.8rem;padding:4px 0;border-bottom:1px solid rgba(216,168,78,.12);
+}
+.ranking-fila span:first-child{color:var(--oro-2);font-weight:800}
+.ranking-fila b{overflow-wrap:anywhere}
+.ranking-fila span:nth-child(3){color:var(--oro-2);font-weight:800;white-space:nowrap}
+.ranking-fila small{color:rgba(246,236,217,.55);white-space:nowrap}
+#controlAviso[data-tipo="ok"],#mandoControlAviso[data-tipo="ok"]{color:#9be3c2}
+#controlAviso[data-tipo="error"],#mandoControlAviso[data-tipo="error"]{color:#ffb4a8}
+.ranking-tele{
+  position:fixed;inset:0;z-index:57;display:grid;place-items:center;
+  padding:clamp(16px,4vw,48px);
+  background:radial-gradient(circle at 50% 40%,rgba(8,35,46,.95),rgba(2,10,14,.98));
+}
+.ranking-tele .anuncio-caja{max-width:min(92vw,900px);width:100%}
+.ranking-tele h2{
+  font-family:Fraunces,serif;font-size:clamp(2rem,4vw,3.2rem);
+  margin:0 0 16px;color:var(--oro-2);
+}
+.ranking-tele-fila{
+  display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:baseline;
+  padding:7px 0;border-bottom:1px solid rgba(216,168,78,.14);
+  font-size:clamp(.9rem,1.6vw,1.15rem);text-align:left;
+}
+.ranking-tele-fila span:first-child{color:var(--oro-2);font-weight:800}
+.ranking-tele-fila small{color:rgba(246,236,217,.55);font-size:.75em;white-space:nowrap}

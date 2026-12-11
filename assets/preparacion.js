@@ -64,7 +64,8 @@ function motivoFueraTexto(g) {
     "no-juego": "Elegiste no jugar esta ronda.",
     rechazo: "Rechazaste la apuesta.",
     "sin-saldo": "No te alcanzaba para una tabla.",
-    ausente: "No estabas listo a tiempo."
+    ausente: "No estabas listo a tiempo.",
+    sacado: "El organizador te sacó de la ronda."
   }[(g && g.motivoFuera) || ""] || "Quedaste fuera de esta ronda.";
 }
 
@@ -131,6 +132,7 @@ async function comprarTabla(store, { guestId, celdas }) {
     t.set(db.collection(COL.tableros).doc(boardId), {
       dueno: guestId,
       ronda: rondaN,
+      rondaCompra: rondaN,
       celdas,
       marcas: Array(16).fill(false),
       precio,

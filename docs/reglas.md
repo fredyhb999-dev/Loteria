@@ -87,7 +87,8 @@ Cada tabla tiene su botón «Lotería». Al oprimirlo, la app verifica el modo c
 
 ## 9. Cierres y reinicios
 
-- **Terminar ronda**: muestra el pozo, pide confirmación, avisa en la tele y en los celulares y devuelve lo que quede del pozo en proporción a lo que puso cada quien. Las tablas guardadas de esa ronda se borran.
+- **Terminar ronda**: muestra el pozo, pide confirmación, avisa en la tele y en los celulares y devuelve lo que quede del pozo en proporción a lo que puso cada quien en esa ronda. Las tablas guardadas de esa ronda se borran.
+- **Nueva ronda**: empieza la siguiente sin devolver los saldos a 1000. Se conservan saldos, premios y las tablas guardadas de quienes quedaron fuera; las tablas de quienes jugaron se consumen.
 - **Terminar juego**: cierra todo y muestra el ranking por los premios ganados durante la noche. Si se oprime a media ronda, primero devuelve el pozo activo en proporción y luego muestra el ranking.
 - **Comenzar juego**: borra la partida anterior, devuelve los saldos a 1000 y conserva solo la lista de invitados y la configuración.
 - **Ranking**: se puede abrir en cualquier momento; muestra premios ganados, saldos y quiénes están fuera.
@@ -96,7 +97,7 @@ Cada tabla tiene su botón «Lotería». Al oprimirlo, la app verifica el modo c
 
 - El mando tiene dos pestañas: **Juego** y **Control**.
 - **Juego**: mostrar u ocultar el QR, carta siguiente, carta anterior, quitar anuncio y volver a barajear.
-- **Control**: sacar jugador, ajustar SnowCoins, terminar ronda, terminar juego, comenzar juego y ranking.
+- **Control**: sacar jugador, ajustar SnowCoins, terminar ronda, nueva ronda, terminar juego, comenzar juego y ranking.
 - El panel de la computadora tiene las mismas acciones de control y sirve de respaldo.
 - Las acciones delicadas piden confirmación. «Comenzar juego» pide doble confirmación.
 - **Ajustar SnowCoins**: suma o resta saldo a un jugador, con nota opcional. Es privado, no se anuncia a los demás, no entra al pozo y no cuenta como premio para el ranking. No se puede usar mientras hay una apuesta pendiente.

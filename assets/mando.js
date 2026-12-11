@@ -99,6 +99,115 @@ async function quitarAnuncio() {
   }
 }
 
+function avisoControlMando(texto, tipo = "") {
+  const el = $("#mandoControlAviso");
+  if (!el) return;
+  el.textContent = texto;
+  el.dataset.tipo = tipo;
+  clearTimeout(avisoControlMando._t);
+  if (texto) avisoControlMando._t = setTimeout(() => { el.textContent = ""; }, 7000);
+}
+
+function pintarRankingMando() {
+  const caja = $("#rankingMando");
+  if (!caja) return;
+  const lista = rankingDe(gente);
+  caja.innerHTML = lista.length
+    ? lista.map((g, i) => `<div class="ranking-fila"><span>${i + 1}</span><b>${esc(g.nombre)}</b><span>${fmtNum(g.premios)} SC</span><small>${fmtNum(g.saldo)} SC</small></div>`).join("")
+    : `<p class="micro">Todavía no hay jugadores.</p>`;
+}
+
+function toggleRankingMando() {
+  const caja = $("#rankingMando");
+  if (!caja) return;
+  caja.hidden = !caja.hidden;
+  if (!caja.hidden) pintarRankingMando();
+}
+
+async function pedirAjusteMando() {
+  const entrada = prompt("¿A quién ajustar? Escribe su nombre exacto:");
+  if (!entrada) return;
+  const g = buscarGente(gente, entrada);
+  if (!g) {
+    avisoControlMando("No encontré ese nombre.", "error");
+    return;
+  }
+  const monto = prompt(`¿Cuántos SnowCoins para ${g.nombre}? Usa negativo para restar.`);
+  if (monto == null) return;
+  const nota = prompt("Nota del ajuste (opcional):") || "";
+  try {
+    const r = await ajustarSaldo(store, { guestId: g.id, delta: Number(monto), nota });
+    avisoControlMando(`Saldo de ${g.nombre}: ${fmtNum(r.saldo)} SC.`, "ok");
+  } catch (e) {
+    avisoControlMando(e.message || "No se pudo ajustar.", "error");
+  }
+}
+
+async function pedirSacarMando() {
+  const entrada = prompt("¿A quién sacar de la ronda? Escribe su nombre exacto:");
+  if (!entrada) return;
+  const g = buscarGente(gente, entrada);
+  if (!g) {
+    avisoControlMando("No encontré ese nombre.", "error");
+    return;
+  }
+  if (!confirm(`¿Sacar a ${g.nombre} de la ronda? No se le devuelve el dinero de sus tablas.`)) return;
+  try {
+    await sacarJugador(store, { guestId: g.id });
+    avisoControlMando(`${g.nombre} quedó fuera de la ronda.`, "ok");
+  } catch (e) {
+    avisoControlMando(e.message || "No se pudo sacar.", "error");
+  }
+}
+
+async function confTerminarRondaMando() {
+  if (!ronda) return;
+  if (!confirm(`¿Terminar la ronda? Se devolverán ${fmtNum(ronda.pozo)} SC en proporción a lo que puso cada quien.`)) return;
+  try {
+    const r = await terminarRonda(store);
+    const total = (r.pagos || []).reduce((s, p) => s + p.monto, 0);
+    avisoControlMando(`Ronda terminada. Devueltos ${fmtNum(total)} SC.`, "ok");
+  } catch (e) {
+    avisoControlMando(e.message || "No se pudo terminar.", "error");
+  }
+}
+
+async function confTerminarJuegoMando() {
+  if (!confirm("¿Terminar el juego? Se muestra el ranking por premios ganados.")) return;
+  try {
+    await terminarJuego(store);
+    avisoControlMando("Juego terminado. Revisa el ranking.", "ok");
+    const caja = $("#rankingMando");
+    if (caja) {
+      caja.hidden = false;
+      pintarRankingMando();
+    }
+  } catch (e) {
+    avisoControlMando(e.message || "No se pudo terminar.", "error");
+  }
+}
+
+async function confNuevaRondaMando() {
+  if (!confirm("¿Empezar la siguiente ronda? Se conservan saldos, premios y las tablas guardadas.")) return;
+  try {
+    const r = await nuevaRonda(store);
+    avisoControlMando(`Ronda ${r.ronda} lista.`, "ok");
+  } catch (e) {
+    avisoControlMando(e.message || "No se pudo iniciar.", "error");
+  }
+}
+
+async function confComenzarMando() {
+  if (!confirm("¿Comenzar un juego nuevo? Se borran tablas, apuestas y premios.")) return;
+  if (!confirm("Se devuelve el saldo de todos a 1000. ¿Seguro?")) return;
+  try {
+    await comenzarJuego(store);
+    avisoControlMando("Juego nuevo listo.", "ok");
+  } catch (e) {
+    avisoControlMando(e.message || "No se pudo reiniciar.", "error");
+  }
+}
+
 function pintar() {
   const total = Object.keys(gente || {}).length;
   const dentro = Object.values(gente || {}).filter((g) => g.entro).length;
@@ -142,6 +251,24 @@ function pintar() {
   if (btnCerrar) btnCerrar.disabled = !pendiente;
   const btnForzar = $("#btnForzarInicio");
   if (btnForzar) btnForzar.disabled = !enPrep || !!pendiente || !resumen.conTabla.length;
+
+  const terminada = !!(ronda && ronda.terminada) || (estado && estado.fase === FASES.TERMINADA);
+  const juegoTerminado = !!(estado && estado.juegoTerminado);
+  const anuncioAbierto = !!(ronda && ronda.anuncio && ronda.anuncio.abierto);
+  const conJugadores = Object.values(gente || {}).some((g) => g.entro && !g.fuera);
+  const setDis = (id, v) => {
+    const b = document.getElementById(id);
+    if (b) b.disabled = v;
+  };
+  setDis("btnMandoAjustar", !store || !!pendiente || !Object.keys(gente || {}).length);
+  setDis("btnMandoSacar", !store || !conJugadores);
+  setDis("btnMandoTerminarRonda", !store || terminada || anuncioAbierto || !!pendiente);
+  setDis("btnMandoTerminarJuego", !store || juegoTerminado);
+  setDis("btnMandoNuevaRonda", !store || !terminada || juegoTerminado);
+  setDis("btnMandoComenzar", !store);
+  setDis("btnMandoRanking", !store);
+  const cajaRank = $("#rankingMando");
+  if (cajaRank && !cajaRank.hidden) pintarRankingMando();
 
   const baraja = ronda && Array.isArray(ronda.baraja) ? ronda.baraja : [];
   const vista = ronda ? Number(ronda.vista) : -1;
@@ -254,6 +381,22 @@ cuandoLotListo((detalle) => {
   if (btnBarajear) btnBarajear.addEventListener("click", barajear);
   const btnQuitar = $("#btnQuitarAnuncio");
   if (btnQuitar) btnQuitar.addEventListener("click", quitarAnuncio);
+  const controles = [
+    ["btnMandoSacar", pedirSacarMando],
+    ["btnMandoAjustar", pedirAjusteMando],
+    ["btnMandoTerminarRonda", confTerminarRondaMando],
+    ["btnMandoTerminarJuego", confTerminarJuegoMando],
+    ["btnMandoNuevaRonda", confNuevaRondaMando],
+    ["btnMandoComenzar", confComenzarMando],
+    ["btnMandoRanking", toggleRankingMando]
+  ];
+  for (const [id, fn] of controles) {
+    const b = document.getElementById(id);
+    if (b && !b.dataset.listo) {
+      b.dataset.listo = "1";
+      b.addEventListener("click", fn);
+    }
+  }
 
   store.estado((e) => { estado = e; pintar(); });
   store.gente((g) => { gente = g || {}; pintar(); });
@@ -269,7 +412,9 @@ cuandoLotError(() => {
   if (btnCerrar) btnCerrar.disabled = true;
   const btnForzar = $("#btnForzarInicio");
   if (btnForzar) btnForzar.disabled = true;
-  ["btnAnterior", "btnSiguiente", "btnBarajear", "btnQuitarAnuncio"].forEach((id) => {
+  ["btnAnterior", "btnSiguiente", "btnBarajear", "btnQuitarAnuncio",
+    "btnMandoSacar", "btnMandoAjustar", "btnMandoTerminarRonda", "btnMandoTerminarJuego",
+    "btnMandoNuevaRonda", "btnMandoComenzar", "btnMandoRanking"].forEach((id) => {
     const b = document.getElementById(id);
     if (b) b.disabled = true;
   });

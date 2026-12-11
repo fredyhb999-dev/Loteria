@@ -273,9 +273,27 @@ function pintar() {
   const betEl = $("#betTele");
   if (betEl) {
     const a = apuesta && Number(apuesta.ronda) === rn ? apuesta : null;
-    const texto = textoApuesta(a, gente);
+    let texto = textoApuesta(a, gente);
+    if (estado && estado.fase === FASES.TERMINADA && !estado.juegoTerminado) {
+      texto = "Ronda terminada. El mando puede iniciar la siguiente o cerrar el juego.";
+    }
     betEl.hidden = !texto;
     betEl.textContent = texto;
+  }
+
+  const rankingEl = document.getElementById("rankingTele");
+  if (rankingEl) {
+    const visible = !!(estado && estado.juegoTerminado);
+    rankingEl.hidden = !visible;
+    if (visible) {
+      const det = document.getElementById("rankingTeleDetalle");
+      if (det) {
+        const lista = rankingDe(gente);
+        det.innerHTML = lista.length
+          ? lista.map((g, i) => `<p class="ranking-tele-fila"><span>${i + 1}</span><b>${esc(g.nombre)}</b><span>${fmtNum(g.premios)} SC <small>· saldo ${fmtNum(g.saldo)} SC</small></span></p>`).join("")
+          : `<p class="micro">Sin jugadores.</p>`;
+      }
+    }
   }
 
   const panel = $("#qrPanel");
@@ -365,4 +383,6 @@ cuandoLotError(() => {
   }
   const anuncio = document.getElementById("anuncioGanador");
   if (anuncio) anuncio.hidden = true;
+  const ranking = document.getElementById("rankingTele");
+  if (ranking) ranking.hidden = true;
 });
