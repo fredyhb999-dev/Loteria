@@ -43,8 +43,8 @@ async function ajustarSaldo(store, { guestId, delta, nota = "" }) {
   const monto = Math.trunc(Number(delta));
   if (!Number.isFinite(monto) || monto === 0) throw new Error("El ajuste debe ser distinto de 0.");
   const ap = await store.getDoc(COL.apuestas, "principal");
-  if (ap && ap.estado === APUESTA.PENDIENTE) {
-    throw new Error("No se puede ajustar mientras hay una apuesta pendiente.");
+  if (apuestaActiva(ap)) {
+    throw new Error("No se puede ajustar mientras hay una apuesta en curso.");
   }
   const g = await store.getDoc(COL.gente, guestId);
   if (!g) throw new Error("No encontramos al jugador.");
@@ -70,7 +70,7 @@ async function terminarRonda(store, { motivo = "manual" } = {}) {
   const ap = await store.getDoc(COL.apuestas, "principal");
   const genteSnap = await db.collection(COL.gente).get();
 
-  if (ap && ap.estado === APUESTA.PENDIENTE && Number(ap.ronda) === rondaN) {
+  if (apuestaActiva(ap) && Number(ap.ronda) === rondaN) {
     throw new Error("Cierra la apuesta antes de terminar la ronda.");
   }
 

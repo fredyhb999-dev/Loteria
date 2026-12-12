@@ -26,12 +26,15 @@
 ## 4. Apuestas
 
 - Una sola persona por ronda puede iniciar una apuesta.
-- El máximo de la apuesta es el saldo más bajo entre los jugadores que tienen al menos una tabla y siguen en la apuesta.
+- Se oprime «Apostar» y la apuesta queda bloqueada: nadie más puede apostar y «Jugar» se desactiva hasta que la apuesta se cierre.
+- Después de oprimir «Apostar», el proponente escribe el monto y lo confirma. El máximo es el saldo más bajo entre los jugadores con tabla que siguen en la apuesta.
 - Si ese mínimo es 0, no se puede iniciar la apuesta.
-- Mientras la apuesta está pendiente, nadie compra tablas ni oprime «Jugar».
-- Todos los jugadores elegibles responden: aceptar, rechazar o subir.
+- Las respuestas van en turnos: el orden se sortea al azar y cada jugador ve en su celular cuándo le toca. Los demás ven «Esperando el turno de X» y la tele muestra el turno actual.
+- El proponente queda comprometido con su monto y no responde a su propia propuesta; solo decide si alguien la sube.
 - La subida solo la puede hacer otra persona, una sola vez, y el monto nuevo tampoco puede pasar el tope.
-- Si el que propuso la apuesta rechaza una subida, queda fuera; la subida sigue con los demás.
+- Una subida reinicia las respuestas de todos los que siguen en la apuesta, incluido el proponente. El que sube queda comprometido.
+- El que rechaza queda fuera de la ronda, no juega y no bloquea a los demás para oprimir «Jugar».
+- Si alguien no responde, no hay temporizador: el panel o el mando pueden pasar su turno (queda fuera) o cerrar la apuesta.
 - Al cerrar la apuesta:
   - Con dos o más jugadores que aceptaron el monto final, se descuenta a cada uno en ese momento y el dinero entra al pozo.
   - Si solo queda uno, la apuesta se cancela y no se descuenta nada.
@@ -45,6 +48,7 @@
 - Para oprimir «Jugar» se necesita al menos una tabla.
 - Para empezar solo cuentan los invitados que ya entraron y tienen al menos una tabla. Los registrados que no entraron no bloquean el inicio.
 - Los que entraron pero no compraron tabla quedan fuera cuando empieza la ronda, con su aviso.
+- Quien rechazó una apuesta queda fuera y tampoco bloquea el inicio para los demás.
 - Cuando todos los jugadores conectados con tabla están listos, se avisa y empieza una cuenta regresiva de 5 segundos, con el reloj a la izquierda y el número a la derecha.
 
 ## 6. El juego

@@ -18,6 +18,14 @@
 7. **Lotería**: cuando se cumpla un modo, oprime el botón; revisa el anuncio en la tele y el cierre con **Quitar anuncio** en el mando.
 8. **Final**: prueba **Terminar ronda** con su devolución y **Ranking**; después **Nueva ronda** o **Comenzar juego**.
 
+## Prueba de una apuesta
+
+1. Con tres celulares dentro y con tabla, en uno oprime **Apostar** y escribe el monto.
+2. Revisa que en los otros dos se desactive **Jugar** y que solo el del turno vea **Aceptar**, **Rechazar** y **Subir**.
+3. Deja que uno rechace y confirma que queda fuera y que los demás pueden seguir.
+4. Si alguien sube, revisa que todos vuelvan a decidir con el monto nuevo.
+5. Si alguien no responde, usa **Pasar turno** o **Cerrar apuesta** en el mando y verifica que los que aceptaron puedan oprimir **Jugar**.
+
 ## Qué revisar
 
 - Que el celular entre con su nombre y su saldo.

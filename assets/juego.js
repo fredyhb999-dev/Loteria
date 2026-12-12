@@ -18,6 +18,7 @@ let yo = localStorage.getItem("lot_yo") || null;
 let cuentaTimer = null;
 
 const ui = { monto: "", subida: "", ocupado: false, error: "" };
+let preparandoLocal = false;
 
 let tableroIdx = 0;
 let zoomNivel = 0;
@@ -272,7 +273,7 @@ function pedirJugar() {
     "¿Listo para jugar?",
     "Ya no podrás comprar más tablas.",
     () => accion(async () => {
-      await store.setGente(yo, { listo: true, listoEn: Date.now() });
+      await marcarListo(store, { guestId: yo, ronda });
       const genteActual = { ...gente, [yo]: { ...gente[yo], listo: true } };
       await verificarInicio(store, { gente: genteActual, ronda });
     })
@@ -291,10 +292,16 @@ async function aceptarApuesta() {
   await accion(() => responderApuesta(store, { guestId: yo, decision: "aceptar" }));
 }
 
+async function pedirApostar() {
+  await accion(async () => {
+    await prepararApuesta(store, { proponente: yo, elegibles: elegiblesApuesta(gente, rondaN()) });
+    preparandoLocal = true;
+  });
+}
+
 async function enviarApuesta() {
-  const ids = elegiblesApuesta(gente, rondaN());
-  const cap = topeApuesta(gente, ids);
-  const monto = Number(ui.monto);
+  const cap = topeApuesta(gente, elegiblesApuesta(gente, rondaN()));
+  const monto = Math.floor(Number(ui.monto));
   if (!Number.isFinite(monto) || monto <= 0) {
     ui.error = "Escribe un monto válido.";
     pintar();
@@ -306,9 +313,16 @@ async function enviarApuesta() {
     return;
   }
   await accion(async () => {
-    await iniciarApuesta(store, { proponente: yo, monto, elegibles: ids });
+    const res = await iniciarApuesta(store, { proponente: yo, monto });
     ui.monto = "";
+    if (res && res.estado === APUESTA.CANCELADA) {
+      ui.error = "La apuesta se canceló: ya no había otros jugadores.";
+    }
   });
+}
+
+async function cancelarApostar() {
+  await accion(() => cancelarPreparacion(store, { guestId: yo }));
 }
 
 async function enviarSubida() {
@@ -326,18 +340,47 @@ async function enviarSubida() {
 
 function betHtml({ g, rondaN: rn, elegibles, tope }) {
   const a = apuesta && Number(apuesta.ronda) === rn ? apuesta : null;
-  const pendiente = a && a.estado === APUESTA.PENDIENTE;
+  const nombre = (id) => (gente && gente[id] && gente[id].nombre) || "Alguien";
 
-  if (pendiente) {
+  if (a && a.estado === APUESTA.PREPARANDO) {
+    if (a.proponente === yo) {
+      const capPrep = topeApuesta(gente, a.elegibles || elegibles) || tope;
+      return `
+        <div class="apuesta-caja">
+          <p class="kicker">Apuesta de la ronda</p>
+          <p class="apuesta-texto">Elige el monto. Mientras tanto nadie más puede apostar ni oprimir «Jugar».</p>
+          <div class="form-fila">
+            <label class="sr-only" for="montoApuesta">Monto de la apuesta</label>
+            <input id="montoApuesta" type="number" min="1" max="${capPrep}" step="1" inputmode="numeric" value="${esc(ui.monto)}" placeholder="Monto (máximo ${capPrep})" ${ui.ocupado ? "disabled" : ""}>
+            <button class="btn oro" type="button" data-accion="confirmar-apuesta" ${ui.ocupado ? "disabled" : ""}>Confirmar apuesta</button>
+          </div>
+          <div class="apuesta-acciones">
+            <button class="btn fantasma" type="button" data-accion="cancelar-apuesta" ${ui.ocupado ? "disabled" : ""}>Cancelar</button>
+          </div>
+        </div>`;
+    }
+    return `
+      <div class="apuesta-caja">
+        <p class="kicker">Apuesta de la ronda</p>
+        <p class="apuesta-texto">${esc(nombre(a.proponente))} está preparando la apuesta.</p>
+        <p class="micro">Espera a que proponga el monto. Mientras tanto no se puede apostar ni oprimir «Jugar».</p>
+      </div>`;
+  }
+
+  if (a && a.estado === APUESTA.PENDIENTE) {
     const enApuesta = (a.elegibles || []).includes(yo);
     const respuesta = a.respuestas && a.respuestas[yo];
+    const esMiTurno = a.turno === yo;
+    const turnoNombre = a.turno ? nombre(a.turno) : "";
     let acciones = "";
-    if (enApuesta && !respuesta) {
+
+    if (esMiTurno) {
       const still = (a.elegibles || []).filter((id) => !(a.respuestas && a.respuestas[id] === "rechazar"));
       const capStill = topeApuesta(gente, still);
       const maxExtra = Math.max(0, capStill - (Number(a.montoFinal) || 0));
       const puedeSubir = !a.subidor && yo !== a.proponente && maxExtra > 0;
       acciones = `
+        <p class="apuesta-turno"><b>Es tu turno.</b> Acepta, rechaza o sube la apuesta.</p>
         <div class="apuesta-acciones">
           <button class="btn oro" type="button" data-accion="aceptar" ${ui.ocupado ? "disabled" : ""}>Aceptar</button>
           <button class="btn peligro" type="button" data-accion="rechazar" ${ui.ocupado ? "disabled" : ""}>Rechazar</button>
@@ -350,14 +393,15 @@ function betHtml({ g, rondaN: rn, elegibles, tope }) {
               <button class="btn" type="button" data-accion="enviar-subida" ${ui.ocupado ? "disabled" : ""}>Subir</button>
             </div>
           </div>` : ""}`;
-    } else if (enApuesta && respuesta) {
-      if (a.subidor === yo) {
-        acciones = `<p class="micro">Subiste la apuesta; quedó en ${fmtNum(a.montoFinal)} SC.</p>`;
-      } else if (a.proponente === yo) {
-        acciones = `<p class="micro">Propusiste la apuesta de ${fmtNum(a.monto)} SC. Esperando respuestas.</p>`;
-      } else {
-        acciones = `<p class="micro">Aceptaste la apuesta de ${fmtNum(a.montoFinal)} SC. Esperando a los demás.</p>`;
-      }
+    } else if (a.subidor === yo) {
+      acciones = `<p class="micro">Subiste la apuesta; quedó en ${fmtNum(a.montoFinal)} SC.${turnoNombre ? ` Esperando el turno de ${esc(turnoNombre)}.` : " Esperando el cierre."}</p>`;
+    } else if (a.proponente === yo) {
+      const subida = a.subidor ? ` La apuesta va en ${fmtNum(a.montoFinal)} SC.` : "";
+      acciones = `<p class="micro">Propusiste la apuesta de ${fmtNum(a.monto)} SC.${subida}${turnoNombre ? ` Esperando el turno de ${esc(turnoNombre)}.` : " Esperando respuestas."}</p>`;
+    } else if (respuesta === "aceptar") {
+      acciones = `<p class="micro">Aceptaste ${fmtNum(a.montoFinal)} SC.${turnoNombre ? ` Esperando el turno de ${esc(turnoNombre)}.` : " Esperando el cierre."}</p>`;
+    } else if (enApuesta) {
+      acciones = `<p class="micro">${turnoNombre ? `Esperando el turno de ${esc(turnoNombre)}.` : "Esperando respuestas."}</p>`;
     }
 
     return `
@@ -373,6 +417,14 @@ function betHtml({ g, rondaN: rn, elegibles, tope }) {
       <div class="apuesta-caja">
         <p class="kicker">Apuesta de la ronda</p>
         <p class="apuesta-texto">${esc(textoApuesta(a, gente))}</p>
+      </div>`;
+  }
+
+  if (preparandoLocal) {
+    return `
+      <div class="apuesta-caja">
+        <p class="kicker">Apuesta de la ronda</p>
+        <p class="micro">Preparando la apuesta…</p>
       </div>`;
   }
 
@@ -402,11 +454,7 @@ function betHtml({ g, rondaN: rn, elegibles, tope }) {
     <div class="apuesta-caja">
       <p class="kicker">Apuesta de la ronda</p>
       <p class="micro">Puedes proponer una apuesta. El máximo es el saldo más bajo: ${fmtNum(tope)} SC.</p>
-      <div class="form-fila">
-        <label class="sr-only" for="montoApuesta">Monto de la apuesta</label>
-        <input id="montoApuesta" type="number" min="1" max="${tope}" step="1" inputmode="numeric" value="${esc(ui.monto)}" placeholder="Monto (máximo ${tope})" ${ui.ocupado ? "disabled" : ""}>
-        <button class="btn oro" type="button" data-accion="enviar-apuesta" ${ui.ocupado ? "disabled" : ""}>Apostar</button>
-      </div>
+      <button class="btn oro btn-ancho" type="button" data-accion="apostar" ${ui.ocupado ? "disabled" : ""}>Apostar</button>
     </div>`;
 }
 
@@ -469,14 +517,14 @@ function pintar() {
   const saldo = Number(g.saldo) || 0;
   const resumen = resumenListos(gente, rn);
   const betDeRonda = apuesta && Number(apuesta.ronda) === rn;
-  const betPendiente = betDeRonda && apuesta.estado === APUESTA.PENDIENTE;
+  const betActiva = betDeRonda && apuestaActiva(apuesta);
   const elegibles = elegiblesApuesta(gente, rn);
   const tope = topeApuesta(gente, elegibles);
 
-  const puedeComprar = enPrep && !g.fuera && !g.listo && !betPendiente
+  const puedeComprar = enPrep && !g.fuera && !g.listo && !betActiva
     && misTableros.length < max && saldo >= precio && !ui.ocupado;
-  const puedeNoJuego = enPrep && !g.fuera && !g.listo && !betPendiente && !ui.ocupado;
-  const puedeJugar = enPrep && !g.fuera && !g.listo && !betPendiente
+  const puedeNoJuego = enPrep && !g.fuera && !g.listo && !betActiva && !ui.ocupado;
+  const puedeJugar = enPrep && !g.fuera && !g.listo && !betActiva
     && misTableros.length >= 1 && !ui.ocupado;
 
   const errorHtml = ui.error ? `<div class="aviso-panel" data-tipo="error">${esc(ui.error)}</div>` : "";
@@ -601,9 +649,11 @@ app.addEventListener("click", (e) => {
   if (a === "comprar") comprar();
   else if (a === "no-juego") pedirNoJuego();
   else if (a === "jugar") pedirJugar();
+  else if (a === "apostar") pedirApostar();
+  else if (a === "confirmar-apuesta") enviarApuesta();
+  else if (a === "cancelar-apuesta") cancelarApostar();
   else if (a === "aceptar") aceptarApuesta();
   else if (a === "rechazar") pedirRechazo();
-  else if (a === "enviar-apuesta") enviarApuesta();
   else if (a === "enviar-subida") enviarSubida();
   else if (a === "zoom") { zoomNivel = (zoomNivel + 1) % ZOOM_PCT.length; pintar(); }
   else if (a === "tablero") {
@@ -698,7 +748,7 @@ cuandoLotListo((detalle) => {
   store.tableros((t) => { tableros = t || {}; tablerosListo = true; pintar(); });
   store.ronda((r) => { ronda = r; rondaListo = true; pintar(); });
   store.estado((e) => { estado = e; pintar(); });
-  store.apuestas((a) => { apuesta = a; pintar(); });
+  store.apuestas((a) => { apuesta = a; preparandoLocal = false; pintar(); });
   pintar();
 });
 

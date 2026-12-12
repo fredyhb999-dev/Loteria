@@ -5,10 +5,20 @@
 
 const APUESTA = {
   LIBRE: "libre",
+  PREPARANDO: "preparando",
   PENDIENTE: "pendiente",
   CERRADA: "cerrada",
   CANCELADA: "cancelada"
 };
+
+function apuestaActiva(a) {
+  return !!a && (a.estado === APUESTA.PREPARANDO || a.estado === APUESTA.PENDIENTE);
+}
+
+function turnoSiguiente(a, respuestas) {
+  const orden = Array.isArray(a.turnos) && a.turnos.length ? a.turnos : (a.elegibles || []);
+  return orden.find((id) => !respuestas[id]) || null;
+}
 
 function tieneTabla(g, rondaN) {
   return Number(g && g.rondaTableros) === Number(rondaN) && (Number(g && g.tablerosRonda) || 0) >= 1;
@@ -63,6 +73,8 @@ function motivoFueraTexto(g) {
   return {
     "no-juego": "Elegiste no jugar esta ronda.",
     rechazo: "Rechazaste la apuesta.",
+    turno: "Se pasó tu turno en la apuesta.",
+    apuesta: "No respondiste la apuesta.",
     "sin-saldo": "No te alcanzaba para una tabla.",
     "sin-tabla": "No compraste una tabla antes de empezar.",
     ausente: "No estabas listo a tiempo.",
@@ -74,16 +86,26 @@ function textoApuesta(apuesta, gente) {
   if (!apuesta || !apuesta.estado || apuesta.estado === APUESTA.LIBRE) return "";
   const nombre = (id) => (gente && gente[id] && gente[id].nombre) || "Alguien";
   const monto = (n) => fmtNum(n) + " SC";
+  if (apuesta.estado === APUESTA.PREPARANDO) {
+    return `${nombre(apuesta.proponente)} está preparando la apuesta.`;
+  }
   if (apuesta.estado === APUESTA.PENDIENTE) {
     const base = `${nombre(apuesta.proponente)} apuesta ${monto(apuesta.monto)}.`;
     const subida = apuesta.subidor
       ? ` ${nombre(apuesta.subidor)} subió la apuesta a ${monto(apuesta.montoFinal)}.`
       : "";
-    return `${base}${subida} Esperando respuestas.`;
+    const turno = apuesta.turno ? ` Turno de ${nombre(apuesta.turno)}.` : " Esperando respuestas.";
+    return `${base}${subida}${turno}`;
   }
   if (apuesta.estado === APUESTA.CERRADA) {
     const n = (apuesta.aceptados || []).length;
     return `Apuesta cerrada: ${n} ${n === 1 ? "jugador" : "jugadores"}, ${monto(apuesta.totalAlPozo)} al pozo.`;
+  }
+  if (apuesta.motivoCierre === "preparacion") {
+    return "La apuesta se canceló antes de proponer el monto.";
+  }
+  if (apuesta.motivoCierre === "sin-jugadores") {
+    return "La apuesta no se pudo hacer: ya no había otros jugadores.";
   }
   return "La apuesta se canceló: solo quedó un jugador.";
 }
@@ -116,8 +138,8 @@ async function comprarTabla(store, { guestId, celdas }) {
     if (e.fase !== FASES.ESPERA && e.fase !== FASES.PREPARACION) throw new Error("La ronda ya comenzó.");
     if (g.fuera) throw new Error("Estás fuera de esta ronda.");
     if (g.listo) throw new Error("Ya marcaste que estás listo.");
-    if (a && a.estado === APUESTA.PENDIENTE && Number(a.ronda) === Number(r.n)) {
-      throw new Error("Hay una apuesta pendiente; espera a que se cierre.");
+    if (apuestaActiva(a) && Number(a.ronda) === Number(r.n)) {
+      throw new Error("Hay una apuesta en curso; espera a que se cierre.");
     }
 
     const rondaN = Number(r.n) || 1;
@@ -146,9 +168,34 @@ async function comprarTabla(store, { guestId, celdas }) {
   });
 }
 
+async function marcarListo(store, { guestId, ronda }) {
+  const db = store.db;
+  const refGente = db.collection(COL.gente).doc(guestId);
+  const refAp = db.collection(COL.apuestas).doc("principal");
+  const refEstado = db.collection(COL.estado).doc("principal");
+  const rondaN = Number(ronda && ronda.n) || 1;
+
+  return db.runTransaction(async (t) => {
+    const gSnap = await t.get(refGente);
+    const aSnap = await t.get(refAp);
+    const eSnap = await t.get(refEstado);
+    if (!gSnap.exists) throw new Error("No encontramos tu registro.");
+    if (!eSnap.exists) throw new Error("La ronda no está lista.");
+    const e = eSnap.data();
+    if (e.fase !== FASES.ESPERA && e.fase !== FASES.PREPARACION) throw new Error("La ronda ya comenzó.");
+    const a = aSnap.exists ? aSnap.data() : null;
+    if (apuestaActiva(a) && Number(a.ronda) === rondaN) {
+      throw new Error("Hay una apuesta en curso; espera a que se cierre.");
+    }
+    if (gSnap.data().fuera) throw new Error("Estás fuera de esta ronda.");
+    t.set(refGente, { listo: true, listoEn: Date.now() }, { merge: true });
+    return { listo: true };
+  });
+}
+
 /* ---------- apuestas ---------- */
 
-async function iniciarApuesta(store, { proponente, monto, elegibles }) {
+async function prepararApuesta(store, { proponente, elegibles }) {
   const ids = [...new Set(elegibles || [])];
   const db = store.db;
   const refAp = db.collection(COL.apuestas).doc("principal");
@@ -167,8 +214,11 @@ async function iniciarApuesta(store, { proponente, monto, elegibles }) {
     if (e.fase !== FASES.ESPERA && e.fase !== FASES.PREPARACION) throw new Error("La ronda ya comenzó.");
     if (!ids.includes(proponente)) throw new Error("Necesitas al menos una tabla para apostar.");
     if (ids.length < 2) throw new Error("Se necesitan al menos dos jugadores con tabla.");
+
     if (aSnap.exists && Number(aSnap.data().ronda) === rondaN) {
-      throw new Error("Ya hubo una apuesta en esta ronda.");
+      const previa = aSnap.data();
+      const puedeReintentar = previa.estado === APUESTA.CANCELADA && previa.motivoCierre === "preparacion";
+      if (!puedeReintentar) throw new Error("Ya hubo una apuesta en esta ronda.");
     }
 
     const docs = [];
@@ -183,28 +233,162 @@ async function iniciarApuesta(store, { proponente, monto, elegibles }) {
     }
 
     const cap = Math.min(...docs.map((d) => Number(d.g.saldo) || 0));
+    t.set(refAp, {
+      ronda: rondaN,
+      estado: APUESTA.PREPARANDO,
+      proponente,
+      monto: 0,
+      montoFinal: 0,
+      subidor: null,
+      montoSubida: 0,
+      elegibles: ids,
+      respuestas: {},
+      turnos: [],
+      turno: null,
+      preparadaEn: Date.now(),
+      creada: Date.now(),
+      totalAlPozo: 0
+    });
+    return { cap };
+  });
+}
+
+async function iniciarApuesta(store, { proponente, monto }) {
+  const db = store.db;
+  const refAp = db.collection(COL.apuestas).doc("principal");
+  const refRonda = db.collection(COL.ronda).doc("principal");
+  const refEstado = db.collection(COL.estado).doc("principal");
+
+  return db.runTransaction(async (t) => {
+    const aSnap = await t.get(refAp);
+    const rSnap = await t.get(refRonda);
+    const eSnap = await t.get(refEstado);
+    if (!aSnap.exists) throw new Error("Primero oprime «Apostar».");
+    const a = aSnap.data();
+    if (a.estado !== APUESTA.PREPARANDO) throw new Error("La apuesta ya no se está preparando.");
+    if (a.proponente !== proponente) throw new Error("Solo quien inició la apuesta puede poner el monto.");
+    if (!rSnap.exists || !eSnap.exists) throw new Error("La ronda no está lista.");
+    const r = rSnap.data();
+    const e = eSnap.data();
+    const rondaN = Number(r.n) || 1;
+
+    if (e.fase !== FASES.ESPERA && e.fase !== FASES.PREPARACION) throw new Error("La ronda ya comenzó.");
+    if (Number(a.ronda) !== rondaN) throw new Error("La ronda cambió; vuelve a apostar.");
+
+    const ids = [...new Set(a.elegibles || [])];
+    const activos = [];
+    const saldos = {};
+    for (const id of ids) {
+      const s = await t.get(db.collection(COL.gente).doc(id));
+      if (!s.exists) continue;
+      const g = s.data();
+      if (!g.fuera && !g.listo && tieneTabla(g, rondaN)) {
+        activos.push(id);
+        saldos[id] = Number(g.saldo) || 0;
+      }
+    }
+    if (!activos.includes(proponente)) throw new Error("Ya no puedes apostar en esta ronda.");
+    if (activos.length < 2) {
+      t.set(refAp, {
+        estado: APUESTA.CANCELADA,
+        respuestas: {},
+        aceptados: [],
+        rechazados: [],
+        turno: null,
+        totalAlPozo: 0,
+        cerradaEn: Date.now(),
+        motivoCierre: "sin-jugadores"
+      }, { merge: true });
+      return { estado: APUESTA.CANCELADA, motivo: "sin-jugadores" };
+    }
+
+    const cap = Math.min(...activos.map((id) => saldos[id] || 0));
     const montoN = Math.floor(Number(monto));
     if (!Number.isFinite(montoN) || montoN <= 0) throw new Error("El monto no es válido.");
     if (montoN > cap) throw new Error(`El máximo es ${fmtNum(cap)} SC.`);
 
+    const orden = barajar(activos.filter((id) => id !== proponente));
     t.set(refAp, {
-      ronda: rondaN,
       estado: APUESTA.PENDIENTE,
-      proponente,
       monto: montoN,
       montoFinal: montoN,
       subidor: null,
       montoSubida: 0,
-      elegibles: ids,
+      elegibles: activos,
       respuestas: { [proponente]: "aceptar" },
+      turnos: orden,
+      turno: orden[0] || null,
       creada: Date.now(),
       totalAlPozo: 0
-    });
-    return { cap, monto: montoN };
+    }, { merge: true });
+    return { cap, monto: montoN, turno: orden[0] || null };
   });
 }
 
-async function responderApuesta(store, { guestId, decision }) {
+async function cancelarPreparacion(store, { guestId }) {
+  const db = store.db;
+  const refAp = db.collection(COL.apuestas).doc("principal");
+
+  return db.runTransaction(async (t) => {
+    const aSnap = await t.get(refAp);
+    if (!aSnap.exists) return { estado: "sin-apuesta" };
+    const a = aSnap.data();
+    if (a.estado !== APUESTA.PREPARANDO) throw new Error("La apuesta ya no se está preparando.");
+    if (a.proponente !== guestId) throw new Error("Solo quien la inició puede cancelarla.");
+    t.set(refAp, {
+      estado: APUESTA.CANCELADA,
+      turno: null,
+      totalAlPozo: 0,
+      cerradaEn: Date.now(),
+      motivoCierre: "preparacion"
+    }, { merge: true });
+    return { estado: APUESTA.CANCELADA };
+  });
+}
+
+function cerrarApuestaTx(t, { refAp, refRonda, refs, docs, a, respuestas, pozo, motivoCierre }) {
+  const ids = a.elegibles || [];
+  const aceptados = ids.filter((id) => respuestas[id] === "aceptar");
+  const rechazados = ids.filter((id) => respuestas[id] === "rechazar");
+  const montoFinal = Number(a.montoFinal) || Number(a.monto) || 0;
+
+  if (aceptados.length < 2) {
+    t.set(refAp, {
+      estado: APUESTA.CANCELADA,
+      respuestas,
+      aceptados,
+      rechazados,
+      turno: null,
+      totalAlPozo: 0,
+      cerradaEn: Date.now(),
+      motivoCierre: "solo"
+    }, { merge: true });
+    return { estado: APUESTA.CANCELADA, aceptados: aceptados.length, rechazados: rechazados.length };
+  }
+
+  for (const id of aceptados) {
+    if ((Number(docs[id].saldo) || 0) < montoFinal) throw new Error("Alguien no tiene saldo para cubrir la apuesta.");
+  }
+  for (const id of aceptados) {
+    t.set(refs[id], { saldo: (Number(docs[id].saldo) || 0) - montoFinal }, { merge: true });
+  }
+  const totalAlPozo = montoFinal * aceptados.length;
+  const pozoNuevo = (Number(pozo) || 0) + totalAlPozo;
+  t.set(refRonda, { pozo: pozoNuevo }, { merge: true });
+  t.set(refAp, {
+    estado: APUESTA.CERRADA,
+    respuestas,
+    aceptados,
+    rechazados,
+    turno: null,
+    totalAlPozo,
+    cerradaEn: Date.now(),
+    motivoCierre
+  }, { merge: true });
+  return { estado: APUESTA.CERRADA, aceptados: aceptados.length, rechazados: rechazados.length, totalAlPozo, pozo: pozoNuevo };
+}
+
+async function responderApuesta(store, { guestId, decision, motivoFuera = "rechazo" }) {
   if (decision !== "aceptar" && decision !== "rechazar") throw new Error("Respuesta no válida.");
   const db = store.db;
   const refAp = db.collection(COL.apuestas).doc("principal");
@@ -223,6 +407,7 @@ async function responderApuesta(store, { guestId, decision }) {
     if (e.fase !== FASES.ESPERA && e.fase !== FASES.PREPARACION) throw new Error("La ronda ya comenzó.");
     const ids = a.elegibles || [];
     if (!ids.includes(guestId)) throw new Error("No estás en esta apuesta.");
+    if (a.turno !== guestId) throw new Error("Todavía no es tu turno.");
     if (a.respuestas && a.respuestas[guestId]) throw new Error("Ya respondiste esta apuesta.");
 
     const refs = {};
@@ -237,51 +422,44 @@ async function responderApuesta(store, { guestId, decision }) {
     if (docs[guestId].fuera) throw new Error("Estás fuera de la ronda.");
 
     const respuestas = { ...(a.respuestas || {}), [guestId]: decision };
-    const montoFinal = Number(a.montoFinal) || Number(a.monto) || 0;
-    const aceptados = ids.filter((id) => respuestas[id] === "aceptar");
-    const rechazados = ids.filter((id) => respuestas[id] === "rechazar");
-    const completos = ids.every((id) => respuestas[id]);
-
-    if (decision === "rechazar") {
-      t.set(refs[guestId], { fuera: true, listo: true, motivoFuera: "rechazo", fueraEn: Date.now() }, { merge: true });
+    if (decision === "rechazar" && !docs[guestId].fuera) {
+      t.set(refs[guestId], { fuera: true, listo: true, motivoFuera, fueraEn: Date.now() }, { merge: true });
     }
 
-    if (!completos) {
-      t.set(refAp, { respuestas }, { merge: true });
-      return { estado: APUESTA.PENDIENTE, aceptados: aceptados.length, rechazados: rechazados.length };
-    }
+    const activos = ids.filter((id) => respuestas[id] !== "rechazar");
+    const aceptadosNow = ids.filter((id) => respuestas[id] === "aceptar");
+    const rechazadosNow = ids.filter((id) => respuestas[id] === "rechazar");
 
-    if (aceptados.length < 2) {
+    if (activos.length < 2) {
       t.set(refAp, {
         estado: APUESTA.CANCELADA,
         respuestas,
-        aceptados,
-        rechazados,
+        aceptados: aceptadosNow,
+        rechazados: rechazadosNow,
+        turno: null,
         totalAlPozo: 0,
         cerradaEn: Date.now(),
         motivoCierre: "solo"
       }, { merge: true });
-      return { estado: APUESTA.CANCELADA, aceptados: aceptados.length, rechazados: rechazados.length };
+      return { estado: APUESTA.CANCELADA, aceptados: aceptadosNow.length, rechazados: rechazadosNow.length };
     }
 
-    for (const id of aceptados) {
-      if ((Number(docs[id].saldo) || 0) < montoFinal) throw new Error("Alguien no tiene saldo para cubrir la apuesta.");
+    const siguiente = turnoSiguiente(a, respuestas);
+    if (!siguiente) {
+      return cerrarApuestaTx(t, {
+        refAp, refRonda, refs, docs, a, respuestas,
+        pozo: Number(rSnap.data().pozo) || 0,
+        motivoCierre: "completa"
+      });
     }
-    for (const id of aceptados) {
-      t.set(refs[id], { saldo: (Number(docs[id].saldo) || 0) - montoFinal }, { merge: true });
-    }
-    const pozo = (Number(rSnap.data().pozo) || 0) + montoFinal * aceptados.length;
-    t.set(refRonda, { pozo }, { merge: true });
-    t.set(refAp, {
-      estado: APUESTA.CERRADA,
-      respuestas,
-      aceptados,
-      rechazados,
-      totalAlPozo: montoFinal * aceptados.length,
-      cerradaEn: Date.now(),
-      motivoCierre: "completa"
-    }, { merge: true });
-    return { estado: APUESTA.CERRADA, aceptados: aceptados.length, rechazados: rechazados.length, totalAlPozo: montoFinal * aceptados.length, pozo };
+
+    t.set(refAp, { respuestas, turno: siguiente }, { merge: true });
+    return {
+      estado: APUESTA.PENDIENTE,
+      aceptados: aceptadosNow.length,
+      rechazados: rechazadosNow.length,
+      turno: siguiente
+    };
   });
 }
 
@@ -300,6 +478,7 @@ async function subirApuesta(store, { guestId, extra }) {
     if (a.estado !== APUESTA.PENDIENTE) throw new Error("La apuesta ya se cerró.");
     if (a.subidor) throw new Error("Ya se subió esta apuesta.");
     if (a.proponente === guestId) throw new Error("La subida debe hacerla otra persona.");
+    if (a.turno !== guestId) throw new Error("Todavía no es tu turno.");
     if (!rSnap.exists || !eSnap.exists) throw new Error("La ronda no está lista.");
     const e = eSnap.data();
     if (e.fase !== FASES.ESPERA && e.fase !== FASES.PREPARACION) throw new Error("La ronda ya comenzó.");
@@ -307,6 +486,7 @@ async function subirApuesta(store, { guestId, extra }) {
     if (!ids.includes(guestId)) throw new Error("No estás en esta apuesta.");
     const respuestas = a.respuestas || {};
     if (respuestas[guestId] === "rechazar") throw new Error("Ya rechazaste esta apuesta.");
+    if (respuestas[guestId]) throw new Error("Ya respondiste esta apuesta.");
 
     const still = ids.filter((id) => respuestas[id] !== "rechazar");
     if (still.length < 2) throw new Error("No queda con quién subir la apuesta.");
@@ -330,16 +510,27 @@ async function subirApuesta(store, { guestId, extra }) {
     if (montoFinal > cap) throw new Error(`Con la subida, el máximo es ${fmtNum(cap)} SC.`);
     if ((Number(docs[guestId].saldo) || 0) < montoFinal) throw new Error("No te alcanza para la subida.");
 
+    const orden = barajar(still.filter((id) => id !== guestId));
     t.set(refAp, {
       montoFinal,
       subidor: guestId,
       montoSubida: extraN,
       elegibles: still,
       respuestas: { [guestId]: "aceptar" },
+      turnos: orden,
+      turno: orden[0] || null,
       subidaEn: Date.now()
     }, { merge: true });
-    return { montoFinal, subidor: guestId, extra: extraN, elegibles: still };
+    return { montoFinal, subidor: guestId, extra: extraN, elegibles: still, turno: orden[0] || null };
   });
+}
+
+async function pasarTurnoApuesta(store) {
+  const a = await store.getDoc(COL.apuestas, "principal");
+  if (!a || a.estado !== APUESTA.PENDIENTE || !a.turno) {
+    throw new Error("No hay un turno pendiente.");
+  }
+  return responderApuesta(store, { guestId: a.turno, decision: "rechazar", motivoFuera: "turno" });
 }
 
 async function cerrarApuestaForzada(store) {
@@ -354,6 +545,16 @@ async function cerrarApuestaForzada(store) {
     const eSnap = await t.get(refEstado);
     if (!aSnap.exists) return { estado: "sin-apuesta" };
     const a = aSnap.data();
+    if (a.estado === APUESTA.PREPARANDO) {
+      t.set(refAp, {
+        estado: APUESTA.CANCELADA,
+        turno: null,
+        totalAlPozo: 0,
+        cerradaEn: Date.now(),
+        motivoCierre: "preparacion"
+      }, { merge: true });
+      return { estado: APUESTA.CANCELADA };
+    }
     if (a.estado !== APUESTA.PENDIENTE) return { estado: a.estado };
     if (!rSnap.exists || !eSnap.exists) throw new Error("La ronda no está lista.");
 
@@ -372,52 +573,29 @@ async function cerrarApuestaForzada(store) {
     for (const id of ids) {
       if (!respuestas[id]) respuestas[id] = "rechazar";
     }
-    const aceptados = ids.filter((id) => respuestas[id] === "aceptar");
     const rechazados = ids.filter((id) => respuestas[id] === "rechazar");
     for (const id of rechazados) {
       if (!docs[id].fuera) {
-        t.set(refs[id], { fuera: true, listo: true, motivoFuera: "ausente", fueraEn: Date.now() }, { merge: true });
+        t.set(refs[id], { fuera: true, listo: true, motivoFuera: "apuesta", fueraEn: Date.now() }, { merge: true });
       }
     }
 
-    const montoFinal = Number(a.montoFinal) || Number(a.monto) || 0;
-    if (aceptados.length < 2) {
-      t.set(refAp, {
-        estado: APUESTA.CANCELADA,
-        respuestas,
-        aceptados,
-        rechazados,
-        totalAlPozo: 0,
-        cerradaEn: Date.now(),
-        motivoCierre: "solo"
-      }, { merge: true });
-      return { estado: APUESTA.CANCELADA, aceptados: aceptados.length, rechazados: rechazados.length };
-    }
-
-    for (const id of aceptados) {
-      if ((Number(docs[id].saldo) || 0) < montoFinal) throw new Error("Alguien no tiene saldo para cubrir la apuesta.");
-    }
-    for (const id of aceptados) {
-      t.set(refs[id], { saldo: (Number(docs[id].saldo) || 0) - montoFinal }, { merge: true });
-    }
-    const pozo = (Number(rSnap.data().pozo) || 0) + montoFinal * aceptados.length;
-    t.set(refRonda, { pozo }, { merge: true });
-    t.set(refAp, {
-      estado: APUESTA.CERRADA,
-      respuestas,
-      aceptados,
-      rechazados,
-      totalAlPozo: montoFinal * aceptados.length,
-      cerradaEn: Date.now(),
+    return cerrarApuestaTx(t, {
+      refAp, refRonda, refs, docs, a, respuestas,
+      pozo: Number(rSnap.data().pozo) || 0,
       motivoCierre: "forzada"
-    }, { merge: true });
-    return { estado: APUESTA.CERRADA, aceptados: aceptados.length, rechazados: rechazados.length, totalAlPozo: montoFinal * aceptados.length };
+    });
   });
 }
 
 /* ---------- salir, iniciar y avanzar ---------- */
 
 async function salirDeRonda(store, { guestId, motivo = "no-juego" }) {
+  const a = await store.getDoc(COL.apuestas, "principal");
+  const r = await store.getDoc(COL.ronda, "principal");
+  if (apuestaActiva(a) && Number(a.ronda) === (Number(r && r.n) || 1)) {
+    throw new Error("Hay una apuesta en curso; espera a que se cierre.");
+  }
   await store.setGente(guestId, {
     fuera: true,
     listo: true,
@@ -434,7 +612,7 @@ async function verificarInicio(store, { gente, ronda }) {
   }
   const rondaN = Number(ronda.n) || 1;
   const apuesta = await store.getDoc(COL.apuestas, "principal");
-  if (apuesta && apuesta.estado === APUESTA.PENDIENTE && Number(apuesta.ronda) === rondaN) {
+  if (apuestaActiva(apuesta) && Number(apuesta.ronda) === rondaN) {
     return { iniciado: false, motivo: "apuesta" };
   }
 
@@ -469,7 +647,7 @@ async function forzarInicio(store, { gente, ronda }) {
   }
   const rondaN = Number(ronda.n) || 1;
   const apuesta = await store.getDoc(COL.apuestas, "principal");
-  if (apuesta && apuesta.estado === APUESTA.PENDIENTE && Number(apuesta.ronda) === rondaN) {
+  if (apuestaActiva(apuesta) && Number(apuesta.ronda) === rondaN) {
     throw new Error("Cierra la apuesta antes de iniciar.");
   }
 

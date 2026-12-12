@@ -35,7 +35,7 @@ function quizasIniciar() {
   if (verificando || !store || !ronda || !estado) return;
   if (estado.fase !== FASES.ESPERA && estado.fase !== FASES.PREPARACION) return;
   const a = apuestaDeRonda();
-  if (a && a.estado === APUESTA.PENDIENTE) return;
+  if (apuestaActiva(a)) return;
   verificando = true;
   verificarInicio(store, { gente, ronda })
     .catch(() => {})
@@ -249,12 +249,24 @@ function pintar() {
   }
 
   const a = apuestaDeRonda();
+  const preparando = a && a.estado === APUESTA.PREPARANDO;
   const pendiente = a && a.estado === APUESTA.PENDIENTE;
+  const activa = apuestaActiva(a);
   const enPrep = estado && (estado.fase === FASES.ESPERA || estado.fase === FASES.PREPARACION);
   const btnCerrar = $("#btnCerrarApuesta");
-  if (btnCerrar) btnCerrar.disabled = !pendiente;
+  if (btnCerrar) {
+    btnCerrar.disabled = !activa;
+    btnCerrar.textContent = preparando ? "Cancelar preparación" : "Cerrar apuesta";
+  }
+  const btnPasar = $("#btnPasarTurno");
+  if (btnPasar) {
+    btnPasar.disabled = !(pendiente && a && a.turno);
+    btnPasar.textContent = pendiente && a && a.turno
+      ? `Pasar turno de ${(gente[a.turno] && gente[a.turno].nombre) || "jugador"}`
+      : "Pasar turno";
+  }
   const btnForzar = $("#btnForzarInicio");
-  if (btnForzar) btnForzar.disabled = !enPrep || !!pendiente || !resumen.conTabla.length;
+  if (btnForzar) btnForzar.disabled = !enPrep || activa || !resumen.conTabla.length;
 
   const terminada = !!(ronda && ronda.terminada) || (estado && estado.fase === FASES.TERMINADA);
   const juegoTerminado = !!(estado && estado.juegoTerminado);
@@ -264,9 +276,9 @@ function pintar() {
     const b = document.getElementById(id);
     if (b) b.disabled = v;
   };
-  setDis("btnMandoAjustar", !store || !!pendiente || !Object.keys(gente || {}).length);
+  setDis("btnMandoAjustar", !store || activa || !Object.keys(gente || {}).length);
   setDis("btnMandoSacar", !store || !conJugadores);
-  setDis("btnMandoTerminarRonda", !store || terminada || anuncioAbierto || !!pendiente);
+  setDis("btnMandoTerminarRonda", !store || terminada || anuncioAbierto || activa);
   setDis("btnMandoTerminarJuego", !store || juegoTerminado);
   setDis("btnMandoNuevaRonda", !store || !terminada || juegoTerminado);
   setDis("btnMandoComenzar", !store);
@@ -339,12 +351,29 @@ async function alternarQR() {
 }
 
 async function cerrarApuesta() {
-  if (!confirm("¿Cerrar la apuesta? Los que no hayan respondido quedarán fuera de la ronda.")) return;
+  const a = apuestaDeRonda();
+  const preparando = a && a.estado === APUESTA.PREPARANDO;
+  const texto = preparando
+    ? "¿Cancelar la apuesta que se está preparando?"
+    : "¿Cerrar la apuesta? Los que no hayan respondido quedarán fuera de la ronda.";
+  if (!confirm(texto)) return;
   try {
     await cerrarApuestaForzada(store);
   } catch (e) {
     const bet = $("#betMando");
     if (bet) bet.textContent = "No se pudo cerrar: " + (e.message || "revisa la conexión.");
+  }
+}
+
+async function pasarTurno() {
+  const a = apuestaDeRonda();
+  const nombre = a && a.turno && gente[a.turno] ? gente[a.turno].nombre : "el jugador";
+  if (!confirm(`¿Pasar el turno de ${nombre}? Quedará fuera de la ronda.`)) return;
+  try {
+    await pasarTurnoApuesta(store);
+  } catch (e) {
+    const bet = $("#betMando");
+    if (bet) bet.textContent = "No se pudo pasar el turno: " + (e.message || "revisa la conexión.");
   }
 }
 
@@ -382,6 +411,8 @@ cuandoLotListo((detalle) => {
   if (btnQR) btnQR.addEventListener("click", alternarQR);
   const btnCerrar = $("#btnCerrarApuesta");
   if (btnCerrar) btnCerrar.addEventListener("click", cerrarApuesta);
+  const btnPasar = $("#btnPasarTurno");
+  if (btnPasar) btnPasar.addEventListener("click", pasarTurno);
   const btnForzar = $("#btnForzarInicio");
   if (btnForzar) btnForzar.addEventListener("click", forzar);
   const btnSiguiente = $("#btnSiguiente");
@@ -421,6 +452,8 @@ cuandoLotError(() => {
   if (btnQR) btnQR.disabled = true;
   const btnCerrar = $("#btnCerrarApuesta");
   if (btnCerrar) btnCerrar.disabled = true;
+  const btnPasar = $("#btnPasarTurno");
+  if (btnPasar) btnPasar.disabled = true;
   const btnForzar = $("#btnForzarInicio");
   if (btnForzar) btnForzar.disabled = true;
   ["btnAnterior", "btnSiguiente", "btnBarajear", "btnQuitarAnuncio",

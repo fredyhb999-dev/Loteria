@@ -350,6 +350,7 @@ a{color:var(--oro-2)}
 }
 .apuesta-caja .kicker{margin-bottom:4px}
 .apuesta-texto{margin:0 0 10px;font-size:.82rem;color:var(--crema)}
+.apuesta-turno{margin:0 0 10px;font-size:.82rem;color:var(--oro2)}
 .apuesta-acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .apuesta-subir{margin-top:10px}
 .apuesta-subir label{display:block;margin-bottom:6px}

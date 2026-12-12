@@ -70,7 +70,7 @@ function quizasIniciar() {
   if (verificando || !store || !ronda || !estado) return;
   if (estado.fase !== FASES.ESPERA && estado.fase !== FASES.PREPARACION) return;
   const a = apuesta && Number(apuesta.ronda) === rondaN() ? apuesta : null;
-  if (a && a.estado === APUESTA.PENDIENTE) return;
+  if (apuestaActiva(a)) return;
   verificando = true;
   verificarInicio(store, { gente, ronda })
     .catch(() => {})
@@ -255,22 +255,34 @@ function pintar() {
   });
 
   const a = apuesta && Number(apuesta.ronda) === rondaN() ? apuesta : null;
+  const preparando = a && a.estado === APUESTA.PREPARANDO;
   const pendiente = a && a.estado === APUESTA.PENDIENTE;
+  const activa = apuestaActiva(a);
   const btnCerrar = $("#btnPanelCerrarApuesta");
-  if (btnCerrar) btnCerrar.disabled = !pendiente;
+  if (btnCerrar) {
+    btnCerrar.disabled = !listo || !activa;
+    btnCerrar.textContent = preparando ? "Cancelar preparación" : "Cerrar apuesta";
+  }
+  const btnPasar = $("#btnPanelPasarTurno");
+  if (btnPasar) {
+    btnPasar.disabled = !listo || !(pendiente && a && a.turno);
+    btnPasar.textContent = pendiente && a && a.turno
+      ? `Pasar turno de ${(gente[a.turno] && gente[a.turno].nombre) || "jugador"}`
+      : "Pasar turno";
+  }
   const btnForzar = $("#btnPanelForzarInicio");
-  if (btnForzar) btnForzar.disabled = !enPrep || !!pendiente || !resumen.conTabla.length;
+  if (btnForzar) btnForzar.disabled = !enPrep || activa || !resumen.conTabla.length;
 
   const terminada = !!(ronda && ronda.terminada) || (estado && estado.fase === FASES.TERMINADA);
   const juegoTerminado = !!(estado && estado.juegoTerminado);
   const anuncioAbierto = !!(ronda && ronda.anuncio && ronda.anuncio.abierto);
   const conJugadores = Object.values(gente || {}).some((g) => g.entro && !g.fuera);
   const btnAjustar = $("#btnAjustar");
-  if (btnAjustar) btnAjustar.disabled = !listo || !!pendiente || !Object.keys(gente || {}).length;
+  if (btnAjustar) btnAjustar.disabled = !listo || activa || !Object.keys(gente || {}).length;
   const btnSacar = $("#btnSacar");
   if (btnSacar) btnSacar.disabled = !listo || !conJugadores;
   const btnTR = $("#btnTerminarRonda");
-  if (btnTR) btnTR.disabled = !listo || terminada || anuncioAbierto || !!pendiente;
+  if (btnTR) btnTR.disabled = !listo || terminada || anuncioAbierto || activa;
   const btnTJ = $("#btnTerminarJuego");
   if (btnTJ) btnTJ.disabled = !listo || juegoTerminado;
   const btnNR = $("#btnNuevaRonda");
@@ -381,11 +393,27 @@ async function guardarPct() {
 }
 
 async function cerrarApuesta() {
-  if (!confirm("¿Cerrar la apuesta? Los que no hayan respondido quedarán fuera de la ronda.")) return;
+  const a = apuesta && Number(apuesta.ronda) === rondaN() ? apuesta : null;
+  const preparando = a && a.estado === APUESTA.PREPARANDO;
+  const texto = preparando
+    ? "¿Cancelar la apuesta que se está preparando?"
+    : "¿Cerrar la apuesta? Los que no hayan respondido quedarán fuera de la ronda.";
+  if (!confirm(texto)) return;
   try {
     await cerrarApuestaForzada(store);
   } catch (e) {
     avisoAjustes("No se pudo cerrar: " + (e.message || "revisa la conexión."), "error");
+  }
+}
+
+async function pasarTurno() {
+  const a = apuesta && Number(apuesta.ronda) === rondaN() ? apuesta : null;
+  const nombre = a && a.turno && gente[a.turno] ? gente[a.turno].nombre : "el jugador";
+  if (!confirm(`¿Pasar el turno de ${nombre}? Quedará fuera de la ronda.`)) return;
+  try {
+    await pasarTurnoApuesta(store);
+  } catch (e) {
+    avisoAjustes("No se pudo pasar el turno: " + (e.message || "revisa la conexión."), "error");
   }
 }
 
@@ -454,6 +482,12 @@ function enlazar() {
   if (cerrar && !cerrar.dataset.listo) {
     cerrar.dataset.listo = "1";
     cerrar.addEventListener("click", cerrarApuesta);
+  }
+
+  const pasar = $("#btnPanelPasarTurno");
+  if (pasar && !pasar.dataset.listo) {
+    pasar.dataset.listo = "1";
+    pasar.addEventListener("click", pasarTurno);
   }
 
   const forzarBtn = $("#btnPanelForzarInicio");
