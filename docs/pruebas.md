@@ -34,6 +34,11 @@
 4. **Reclamo en pantalla**: confirma que el reloj se pausa y que al cerrar el mensaje vuelve a contar.
 5. **Manual**: cambia de nuevo a **Manual** y confirma que se habilitan «Siguiente» y «Anterior».
 
+## Prueba de sacar y ajustar
+
+1. **Sacar jugador**: en el panel o el mando debe aparecer la lista de los que están dentro. Cancelar no cambia nada; confirmar lo saca.
+2. **Ajustar SnowCoins**: elige al jugador de la lista, escribe la cantidad (negativa para restar) y confirma. No debe pedir nota.
+
 ## Qué revisar
 
 - Que el celular entre con su nombre y su saldo.

@@ -3,15 +3,77 @@
    Sacar jugador, ajustar saldo, cerrar, reiniciar y ranking.
    ============================================================ */
 
-function buscarGente(gente, texto) {
-  const t = String(texto || "").trim().toLowerCase();
-  if (!t) return null;
-  const id = claveNombre(t);
-  const directo = (gente || {})[id];
-  if (directo) return { id, ...directo };
-  const par = Object.entries(gente || {})
-    .find(([, g]) => String(g.nombre || "").toLowerCase() === t);
-  return par ? { id: par[0], ...par[1] } : null;
+function listaGente(gente, { soloDentro = false } = {}) {
+  return Object.entries(gente || {})
+    .map(([id, g]) => ({ id, ...g }))
+    .filter((g) => !soloDentro || (g.entro && !g.fuera))
+    .sort((a, b) => String(a.nombre || "").localeCompare(String(b.nombre || ""), "es", { sensitivity: "base" }));
+}
+
+function elegirJugador({ titulo, texto, opciones, conMonto = false, peligro = false, textoConfirmar = "Confirmar" }) {
+  return new Promise((resolve) => {
+    const modal = document.createElement("div");
+    modal.className = "modal";
+    const lista = (opciones || []).map((o) =>
+      `<option value="${esc(o.id)}">${esc(o.nombre)}${o.detalle ? " — " + esc(o.detalle) : ""}</option>`
+    ).join("");
+    modal.innerHTML = `
+      <div class="modal-caja" role="dialog" aria-modal="true" aria-labelledby="modalPickTitulo">
+        <p class="kicker">Lotería de Año Nuevo</p>
+        <h2 id="modalPickTitulo">${esc(titulo)}</h2>
+        <p class="micro">${esc(texto || "")}</p>
+        <label class="micro" for="modalPickJugador">Jugador</label>
+        <div class="form-fila">
+          <select id="modalPickJugador">${lista}</select>
+        </div>
+        ${conMonto ? `
+          <label class="micro" for="modalPickMonto">SnowCoins (usa negativo para restar)</label>
+          <div class="form-fila">
+            <input id="modalPickMonto" type="number" step="1" inputmode="numeric" placeholder="Cantidad">
+          </div>` : ""}
+        <p class="aviso-panel" id="modalPickError" data-tipo="error" hidden></p>
+        <div class="modal-acciones">
+          <button id="modalPickCancelar" class="btn fantasma" type="button">Cancelar</button>
+          <button id="modalPickOk" class="btn ${peligro ? "peligro" : "oro"}" type="button">${esc(textoConfirmar)}</button>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+
+    const cerrar = (valor) => {
+      document.removeEventListener("keydown", tecla);
+      modal.remove();
+      resolve(valor);
+    };
+    const error = (msg) => {
+      const el = modal.querySelector("#modalPickError");
+      if (!el) return;
+      el.hidden = false;
+      el.textContent = msg;
+    };
+    const tecla = (e) => { if (e.key === "Escape") cerrar(null); };
+    document.addEventListener("keydown", tecla);
+
+    modal.querySelector("#modalPickCancelar").addEventListener("click", () => cerrar(null));
+    modal.querySelector("#modalPickOk").addEventListener("click", () => {
+      const sel = modal.querySelector("#modalPickJugador");
+      const id = sel && sel.value;
+      if (!id) { error("Elige un jugador."); return; }
+      if (conMonto) {
+        const input = modal.querySelector("#modalPickMonto");
+        const monto = Math.trunc(Number(input && input.value));
+        if (!Number.isFinite(monto) || monto === 0) {
+          error("Escribe una cantidad distinta de 0.");
+          return;
+        }
+        cerrar({ id, monto });
+        return;
+      }
+      cerrar({ id, monto: 0 });
+    });
+
+    const sel = modal.querySelector("#modalPickJugador");
+    if (sel) sel.focus();
+  });
 }
 
 function rankingDe(gente, soloGanadores = false) {

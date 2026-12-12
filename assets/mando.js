@@ -146,36 +146,54 @@ async function toggleRankingMando() {
 }
 
 async function pedirAjusteMando() {
-  const entrada = prompt("¿A quién ajustar? Escribe su nombre exacto:");
-  if (!entrada) return;
-  const g = buscarGente(gente, entrada);
-  if (!g) {
-    avisoControlMando("No encontré ese nombre.", "error");
+  const opciones = listaGente(gente).map((g) => ({
+    id: g.id,
+    nombre: g.nombre,
+    detalle: `${fmtNum(Number(g.saldo) || 0)} SC${g.entro ? (g.fuera ? " · fuera" : "") : " · no ha entrado"}`
+  }));
+  if (!opciones.length) {
+    avisoControlMando("Todavía no hay invitados para ajustar.", "error");
     return;
   }
-  const monto = prompt(`¿Cuántos SnowCoins para ${g.nombre}? Usa negativo para restar.`);
-  if (monto == null) return;
-  const nota = prompt("Nota del ajuste (opcional):") || "";
+  const elegido = await elegirJugador({
+    titulo: "Ajustar SnowCoins",
+    texto: "Elige al jugador y escribe cuántos SnowCoins sumar o restar.",
+    opciones,
+    conMonto: true,
+    textoConfirmar: "Ajustar"
+  });
+  if (!elegido) return;
+  const g = gente[elegido.id];
   try {
-    const r = await ajustarSaldo(store, { guestId: g.id, delta: Number(monto), nota });
-    avisoControlMando(`Saldo de ${g.nombre}: ${fmtNum(r.saldo)} SC.`, "ok");
+    const r = await ajustarSaldo(store, { guestId: elegido.id, delta: elegido.monto });
+    avisoControlMando(`Saldo de ${g ? g.nombre : "el jugador"}: ${fmtNum(r.saldo)} SC.`, "ok");
   } catch (e) {
     avisoControlMando(e.message || "No se pudo ajustar.", "error");
   }
 }
 
 async function pedirSacarMando() {
-  const entrada = prompt("¿A quién sacar de la ronda? Escribe su nombre exacto:");
-  if (!entrada) return;
-  const g = buscarGente(gente, entrada);
-  if (!g) {
-    avisoControlMando("No encontré ese nombre.", "error");
+  const opciones = listaGente(gente, { soloDentro: true }).map((g) => ({
+    id: g.id,
+    nombre: g.nombre,
+    detalle: `${fmtNum(Number(g.saldo) || 0)} SC`
+  }));
+  if (!opciones.length) {
+    avisoControlMando("No hay jugadores dentro de la ronda para sacar.", "error");
     return;
   }
-  if (!confirm(`¿Sacar a ${g.nombre} de la ronda? No se le devuelve el dinero de sus tablas.`)) return;
+  const elegido = await elegirJugador({
+    titulo: "Sacar jugador",
+    texto: "Elige a quién sacar de la ronda. No se le devuelve el dinero de sus tablas.",
+    opciones,
+    peligro: true,
+    textoConfirmar: "Sacar jugador"
+  });
+  if (!elegido) return;
+  const g = gente[elegido.id];
   try {
-    await sacarJugador(store, { guestId: g.id });
-    avisoControlMando(`${g.nombre} quedó fuera de la ronda.`, "ok");
+    await sacarJugador(store, { guestId: elegido.id });
+    avisoControlMando(`${g ? g.nombre : "El jugador"} quedó fuera de la ronda.`, "ok");
   } catch (e) {
     avisoControlMando(e.message || "No se pudo sacar.", "error");
   }

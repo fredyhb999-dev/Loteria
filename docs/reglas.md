@@ -44,7 +44,7 @@
 ## 5. Preparación e inicio
 
 - «No juego» saca al jugador de la ronda con la misma regla del rechazo.
-- El panel y el mando pueden sacar a un jugador.
+- El panel y el mando muestran la lista de jugadores que están dentro para sacar a uno, con confirmación antes de hacerlo.
 - Para oprimir «Jugar» se necesita al menos una tabla.
 - Para empezar solo cuentan los invitados que ya entraron y tienen al menos una tabla. Los registrados que no entraron no bloquean el inicio.
 - Los que entraron pero no compraron tabla quedan fuera cuando empieza la ronda, con su aviso.
@@ -116,7 +116,7 @@ Cada tabla tiene su botón «Lotería». Al oprimirlo, la app verifica el modo c
 - **Control**: sacar jugador, ajustar SnowCoins, terminar ronda, nueva ronda, terminar juego, comenzar juego y ranking.
 - El panel de la computadora tiene las mismas acciones de control y sirve de respaldo.
 - Las acciones delicadas piden confirmación. «Comenzar juego» pide doble confirmación.
-- **Ajustar SnowCoins**: suma o resta saldo a un jugador, con nota opcional. Es privado, no se anuncia a los demás, no entra al pozo y no cuenta como premio para el ranking. No se puede usar mientras hay una apuesta pendiente.
+- **Ajustar SnowCoins**: se elige al jugador de una lista y se escribe cuánto sumar o restar. Es privado, no se anuncia a los demás, no entra al pozo y no cuenta como premio para el ranking. No se puede usar mientras hay una apuesta en curso.
 
 ## 11. Rimas
 
