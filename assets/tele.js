@@ -288,10 +288,10 @@ function pintar() {
     if (visible) {
       const det = document.getElementById("rankingTeleDetalle");
       if (det) {
-        const lista = rankingDe(gente);
+        const lista = rankingDe(gente, true);
         det.innerHTML = lista.length
           ? lista.map((g, i) => `<p class="ranking-tele-fila"><span>${i + 1}</span><b>${esc(g.nombre)}</b><span>${fmtNum(g.premios)} SC <small>· saldo ${fmtNum(g.saldo)} SC</small></span></p>`).join("")
-          : `<p class="micro">Sin jugadores.</p>`;
+          : `<p class="micro">Nadie ganó premios esta noche.</p>`;
       }
     }
   }

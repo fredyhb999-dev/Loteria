@@ -111,10 +111,10 @@ function avisoControlMando(texto, tipo = "") {
 function pintarRankingMando() {
   const caja = $("#rankingMando");
   if (!caja) return;
-  const lista = rankingDe(gente);
+  const lista = rankingDe(gente, true);
   caja.innerHTML = lista.length
     ? lista.map((g, i) => `<div class="ranking-fila"><span>${i + 1}</span><b>${esc(g.nombre)}</b><span>${fmtNum(g.premios)} SC</span><small>${fmtNum(g.saldo)} SC</small></div>`).join("")
-    : `<p class="micro">Todavía no hay jugadores.</p>`;
+    : `<p class="micro">Todavía no hay ganadores.</p>`;
 }
 
 function toggleRankingMando() {

@@ -503,9 +503,9 @@ a{color:var(--oro-2)}
 #controlAviso[data-tipo="ok"],#mandoControlAviso[data-tipo="ok"]{color:#9be3c2}
 #controlAviso[data-tipo="error"],#mandoControlAviso[data-tipo="error"]{color:#ffb4a8}
 .ranking-tele{
-  position:fixed;inset:0;z-index:57;
-  background:radial-gradient(circle at 50% 40%,rgba(8,35,46,.95),rgba(2,10,14,.98));
+  position:fixed;inset:0;z-index:57;background:transparent;pointer-events:none;
 }
+.ranking-tele .anuncio-caja{pointer-events:auto}
 .ranking-tele h2{
   font-family:Fraunces,serif;font-size:clamp(2rem,4vw,3.2rem);
   margin:0 0 16px;color:var(--oro-2);

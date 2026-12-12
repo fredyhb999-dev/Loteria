@@ -14,9 +14,10 @@ function buscarGente(gente, texto) {
   return par ? { id: par[0], ...par[1] } : null;
 }
 
-function rankingDe(gente) {
+function rankingDe(gente, soloGanadores = false) {
   return Object.entries(gente || {})
     .map(([id, g]) => ({ id, ...g }))
+    .filter((g) => !soloGanadores || (Number(g.premios) || 0) > 0)
     .sort((a, b) =>
       (Number(b.premios) || 0) - (Number(a.premios) || 0) ||
       (Number(b.saldo) || 0) - (Number(a.saldo) || 0) ||
