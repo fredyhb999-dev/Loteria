@@ -273,7 +273,8 @@ a{color:var(--oro-2)}
 
 /* ---------- QR en la tele ---------- */
 .qr-panel{
-  position:fixed;left:clamp(20px,calc(66.2vw - 449px),1600px);right:auto;bottom:clamp(62px,9vh,94px);z-index:6;
+  position:fixed;left:69.05%;right:auto;bottom:clamp(62px,9vh,94px);z-index:6;
+  transform:translateX(-50%);
   display:flex;align-items:center;gap:clamp(12px,2vw,24px);
   max-width:min(62vw,980px);padding:clamp(12px,1.8vw,20px);
   background:linear-gradient(180deg,rgba(7,27,36,.94),rgba(5,18,25,.96));
@@ -310,7 +311,7 @@ a{color:var(--oro-2)}
 @media (max-width:900px){
   .qr-panel{
     left:14px;right:14px;bottom:78px;max-width:none;flex-direction:column;align-items:center;
-    max-height:calc(100dvh - 110px);overflow:auto;
+    max-height:calc(100dvh - 110px);overflow:auto;transform:none;
   }
   .qr{width:clamp(140px,32vw,200px)}
   .qr-listas{min-width:0;width:100%}
