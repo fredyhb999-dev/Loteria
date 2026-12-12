@@ -316,6 +316,9 @@ a{color:var(--oro-2)}
   .qr{width:clamp(140px,32vw,200px)}
   .qr-listas{min-width:0;width:100%}
   .anuncio-caja,.ranking-tele .anuncio-caja{left:50%;width:92vw;max-width:92vw}
+  .cuenta-panel{left:14px;right:14px;bottom:78px;transform:none;max-width:none}
+  .cuenta-row img{width:clamp(64px,12vh,110px)}
+  .cuenta-row b{font-size:clamp(3rem,12vh,6rem)}
 }
 @media (max-width:520px){
   .grid-control{grid-template-columns:1fr}
@@ -389,16 +392,19 @@ a{color:var(--oro-2)}
 }
 .fuera-tele{color:#ffb4a8}
 .cuenta-panel{
-  position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;gap:10px;
-  background:rgba(3,14,20,.72);backdrop-filter:blur(3px);
+  position:fixed;left:69.05%;bottom:clamp(62px,9vh,94px);transform:translateX(-50%);
+  z-index:50;display:flex;flex-direction:column;align-items:center;gap:6px;
+  max-width:min(70vw,620px);padding:clamp(14px,2vw,24px) clamp(20px,3vw,42px);
+  background:linear-gradient(180deg,rgba(7,27,36,.94),rgba(5,18,25,.96));
+  border:1px solid rgba(216,168,78,.45);border-radius:20px;
+  box-shadow:0 26px 60px rgba(0,0,0,.55);backdrop-filter:blur(10px);
 }
-.cuenta-panel .kicker{font-size:clamp(.8rem,1.6vw,1.2rem)}
-.cuenta-row{display:flex;align-items:center;gap:clamp(20px,5vw,70px)}
-.cuenta-row img{width:clamp(160px,28vh,320px);height:auto;filter:drop-shadow(0 18px 30px rgba(0,0,0,.5))}
+.cuenta-panel .kicker{font-size:clamp(.7rem,1.2vw,1rem);margin:0}
+.cuenta-row{display:flex;align-items:center;gap:clamp(14px,3vw,40px)}
+.cuenta-row img{width:clamp(70px,12vh,150px);height:auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
 .cuenta-row b{
-  font-family:Fraunces,serif;font-size:clamp(7rem,26vh,16rem);line-height:.8;
-  color:var(--oro-2);text-shadow:0 10px 40px rgba(0,0,0,.5);
+  font-family:Fraunces,serif;font-size:clamp(3.2rem,10vh,7rem);line-height:.8;
+  color:var(--oro-2);text-shadow:0 8px 24px rgba(0,0,0,.45);
 }
 
 /* ---------- Etapa 3: juego, marcado, zoom y cartas ---------- */

@@ -49,7 +49,7 @@
 - Para empezar solo cuentan los invitados que ya entraron y tienen al menos una tabla. Los registrados que no entraron no bloquean el inicio.
 - Los que entraron pero no compraron tabla quedan fuera cuando empieza la ronda, con su aviso.
 - Quien rechazó una apuesta queda fuera y tampoco bloquea el inicio para los demás.
-- Cuando todos los jugadores conectados con tabla están listos, se avisa y empieza una cuenta regresiva de 5 segundos, con el reloj a la izquierda y el número a la derecha.
+- Cuando todos los jugadores conectados con tabla están listos, se avisa y empieza una cuenta regresiva de 5 segundos en un recuadro sobre el fondo, con el reloj a la izquierda y el número a la derecha.
 
 ## 6. El juego
 
