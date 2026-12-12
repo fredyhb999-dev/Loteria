@@ -273,7 +273,7 @@ a{color:var(--oro-2)}
 
 /* ---------- QR en la tele ---------- */
 .qr-panel{
-  position:fixed;left:clamp(20px,calc(65vw - 356px),900px);right:auto;bottom:clamp(62px,9vh,94px);z-index:6;
+  position:fixed;left:clamp(20px,calc(66.2vw - 449px),1600px);right:auto;bottom:clamp(62px,9vh,94px);z-index:6;
   display:flex;align-items:center;gap:clamp(12px,2vw,24px);
   max-width:min(62vw,980px);padding:clamp(12px,1.8vw,20px);
   background:linear-gradient(180deg,rgba(7,27,36,.94),rgba(5,18,25,.96));
