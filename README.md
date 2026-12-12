@@ -7,7 +7,7 @@ Juego familiar de lotería mexicana con cartas personalizadas, SnowCoins y parti
 - HTML, CSS y JavaScript directos, sin compilación.
 - Firebase Firestore del proyecto `navidad-mision`, con colecciones que empiezan con `lot_`.
 - Las 40 cartas, los fondos, el reloj y el icono viven en `assets/`.
-- Las rimas de las cartas viven en `assets/rimas.json`.
+- Las rimas de las cartas viven en `assets/rimas1.json` (sistema) y `assets/rimas2.json` (personal).
 
 ## Estructura
 
@@ -22,7 +22,7 @@ Juego familiar de lotería mexicana con cartas personalizadas, SnowCoins y parti
 | `assets/datos.js` | Cartas, modos y reglas base. |
 | `assets/base.js` | Arranque y prueba de conexión. |
 | `assets/entrada.js`, `panel.js`, `mando.js`, `tele.js`, `juego.js`, `preparacion.js`, `ganadores.js`, `control.js` | Lógica de cada pantalla, de la ronda, de los premios y de los controles. |
-| `assets/rimas.json` | Rima de cada carta. |
+| `assets/rimas1.json`, `assets/rimas2.json` | Rima de cada carta, en dos versiones. |
 | `firestore.rules` | Reglas de Firestore del proyecto. |
 | `docs/reglas.md` | Reglas completas del juego. |
 

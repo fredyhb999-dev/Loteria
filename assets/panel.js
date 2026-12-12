@@ -150,6 +150,26 @@ function pintarModo() {
   }
 }
 
+function pintarRimasVoz() {
+  const selV = $("#rimasVersion");
+  const selZ = $("#vozTele");
+  const version = Number(ajustes && ajustes.rimasVersion) === 1 ? "1" : "2";
+  const voz = ajustes && ajustes.voz === "masculina" ? "masculina" : "femenina";
+  if (selV && document.activeElement !== selV) selV.value = version;
+  if (selZ && document.activeElement !== selZ) selZ.value = voz;
+  if (selV) selV.disabled = !listo;
+  if (selZ) selZ.disabled = !listo;
+  const btn = $("#btnGuardarRimasVoz");
+  if (btn) btn.disabled = !listo;
+
+  const nota = $("#notaRimasVoz");
+  if (nota) {
+    const v = selV ? selV.value : version;
+    const z = selZ ? selZ.value : voz;
+    nota.textContent = `La tele usa la versión ${v} con voz ${z === "masculina" ? "masculina" : "femenina"}.`;
+  }
+}
+
 function pintarRanking() {
   const caja = $("#rankingPanel");
   if (!caja) return;
@@ -384,6 +404,7 @@ function pintar() {
 
   pintarAdmin();
   pintarModo();
+  pintarRimasVoz();
   quizasIniciar();
 }
 
@@ -513,6 +534,25 @@ async function guardarModoPanel() {
   }
 }
 
+async function guardarRimasVoz() {
+  const version = Number($("#rimasVersion").value);
+  const voz = $("#vozTele").value;
+  if (version !== 1 && version !== 2) {
+    avisoAjustes("Elige una versión de rimas.", "error");
+    return;
+  }
+  if (voz !== "femenina" && voz !== "masculina") {
+    avisoAjustes("Elige una voz para la tele.", "error");
+    return;
+  }
+  try {
+    await store.setAjustes({ rimasVersion: version, voz });
+    avisoAjustes(`La tele usará la versión ${version} con voz ${voz}.`, "ok");
+  } catch (e) {
+    avisoAjustes(e.message || "No se pudo guardar.", "error");
+  }
+}
+
 async function cerrarApuesta() {
   const a = apuesta && Number(apuesta.ronda) === rondaN() ? apuesta : null;
   const preparando = a && a.estado === APUESTA.PREPARANDO;
@@ -623,6 +663,12 @@ function enlazar() {
     btnModo.addEventListener("click", guardarModoPanel);
   }
 
+  const rv = $("#btnGuardarRimasVoz");
+  if (rv && !rv.dataset.listo) {
+    rv.dataset.listo = "1";
+    rv.addEventListener("click", guardarRimasVoz);
+  }
+
   const cerrar = $("#btnPanelCerrarApuesta");
   if (cerrar && !cerrar.dataset.listo) {
     cerrar.dataset.listo = "1";
@@ -670,6 +716,7 @@ cuandoLotListo((detalle) => {
   store.estado((e) => { estado = e; pintar(); });
   store.ronda((r) => { ronda = r; pintar(); });
   store.apuestas((a) => { apuesta = a; pintar(); });
+  store.ajustes((a) => { ajustes = a || AJUSTES_POR_DEFECTO; pintar(); });
   pintar();
 });
 

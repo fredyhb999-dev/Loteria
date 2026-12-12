@@ -13,7 +13,7 @@ Write-Host "1. Archivos base" -ForegroundColor Yellow
 $archivos = @(
   "index.html", "tele.html", "mando.html", "juego.html", "panel.html",
   "assets\estilos.css", "assets\datos.js", "assets\nucleo.js", "assets\base.js",
-  "assets\rimas.json", "assets\reverso.jpg", "assets\reloj.png", "assets\icono.ico",
+  "assets\rimas1.json", "assets\rimas2.json", "assets\reverso.jpg", "assets\reloj.png", "assets\icono.ico",
   "assets\icono.png", "assets\fondos\celular.jpg", "assets\fondos\tele.jpg",
   "firestore.rules", "README.md", "docs\reglas.md",
   "docs\publicar.md", "docs\rimas.md", "docs\pruebas.md"
@@ -36,17 +36,19 @@ if ($cartasMal -eq 0) { Ok "40 cartas presentes" }
 
 Write-Host ""
 Write-Host "3. Rimas" -ForegroundColor Yellow
-try {
-  $rimas = Get-Content -LiteralPath (Join-Path $raiz "assets\rimas.json") -Raw -Encoding UTF8 | ConvertFrom-Json
-  $claves = @($rimas.PSObject.Properties.Name)
-  $faltan = @()
-  for ($n = 1; $n -le 40; $n++) {
-    $clave = "{0:D2}" -f $n
-    if ($claves -notcontains $clave) { $faltan += $clave }
+foreach ($archivoRimas in @("assets\rimas1.json", "assets\rimas2.json")) {
+  try {
+    $rimas = Get-Content -LiteralPath (Join-Path $raiz $archivoRimas) -Raw -Encoding UTF8 | ConvertFrom-Json
+    $claves = @($rimas.PSObject.Properties.Name)
+    $faltan = @()
+    for ($n = 1; $n -le 40; $n++) {
+      $clave = "{0:D2}" -f $n
+      if ($claves -notcontains $clave) { $faltan += $clave }
+    }
+    if ($faltan.Count -gt 0) { Falla "Faltan rimas en ${archivoRimas}: $($faltan -join ', ')" } else { Ok "40 rimas declaradas en $archivoRimas" }
+  } catch {
+    Falla "$archivoRimas no es válido: $($_.Exception.Message)"
   }
-  if ($faltan.Count -gt 0) { Falla "Faltan rimas: $($faltan -join ', ')" } else { Ok "40 rimas declaradas" }
-} catch {
-  Falla "rimas.json no es válido: $($_.Exception.Message)"
 }
 
 Write-Host ""

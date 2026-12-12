@@ -28,6 +28,8 @@ const AJUSTES_POR_DEFECTO = {
   saldoInicial: 1000,
   precioTabla: 200,
   maxTablas: 5,
+  rimasVersion: 2,
+  voz: "femenina",
   porcentajes: {
     linea: 20,
     esquina: 15,

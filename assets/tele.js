@@ -12,7 +12,10 @@ let cuentaTimer = null;
 let cartaTimer = null;
 let avanzandoCarta = false;
 let asegurandoBaraja = false;
-let RIMAS = {};
+let RIMAS = { 1: {}, 2: {} };
+let rimasVersion = 2;
+let vozPreferida = "femenina";
+let VOCES = [];
 let ultimaCartaClave = "";
 let rimaToken = 0;
 let audioCtx = null;
@@ -23,29 +26,74 @@ let fuegosParticulas = [];
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
+const VOCES_FEMENINAS = ["sabina", "helena", "laura", "dalia", "elvira", "esperanza", "carmen", "monica", "mónica", "paulina", "lupe", "sofia", "sofía", "lucia", "lucía", "camila", "marisol", "angelica", "angélica", "isabela", "ximena", "renata", "valeria", "google español"];
+const VOCES_MASCULINAS = ["raul", "raúl", "jorge", "diego", "pablo", "carlos", "juan", "alvaro", "álvaro", "andres", "andrés", "luis", "miguel", "gerardo", "francisco", "javier", "manuel", "pedro", "ricardo", "salvador"];
+
 async function cargarRimas() {
+  const leer = async (archivo) => {
+    try {
+      const r = await fetch(archivo, { cache: "no-store" });
+      return r.ok ? await r.json() : {};
+    } catch (e) {
+      return {};
+    }
+  };
+  const [v1, v2] = await Promise.all([leer("assets/rimas1.json"), leer("assets/rimas2.json")]);
+  RIMAS = { 1: v1 || {}, 2: v2 || {} };
+}
+
+function rimasActivas() {
+  const elegidas = RIMAS[rimasVersion];
+  return elegidas && Object.keys(elegidas).length ? elegidas : (RIMAS[1] || {});
+}
+
+function cargarVoces() {
+  if (!("speechSynthesis" in window)) return;
   try {
-    const r = await fetch("assets/rimas.json", { cache: "no-store" });
-    RIMAS = await r.json();
+    VOCES = speechSynthesis.getVoices() || [];
   } catch (e) {
-    RIMAS = {};
+    VOCES = [];
   }
+}
+
+function generoVoz(v) {
+  const n = String((v && v.name) || "").toLowerCase();
+  if (VOCES_FEMENINAS.some((x) => n.includes(x))) return "femenina";
+  if (VOCES_MASCULINAS.some((x) => n.includes(x))) return "masculina";
+  return "";
+}
+
+function elegirVoz() {
+  if (!VOCES.length) cargarVoces();
+  const espanolas = VOCES.filter((v) => /^es([-_]|$)/i.test(String(v.lang || "")));
+  if (!espanolas.length) return null;
+  const esMexico = (v) => /^es[-_]mx/i.test(String(v.lang || ""));
+  const porMexico = (lista) =>
+    lista.slice().sort((a, b) => (esMexico(b) ? 1 : 0) - (esMexico(a) ? 1 : 0));
+  const preferidas = espanolas.filter((v) => generoVoz(v) === vozPreferida);
+  return porMexico(preferidas.length ? preferidas : espanolas)[0];
 }
 
 function decirRima(n) {
   if (!("speechSynthesis" in window)) return;
-  const r = RIMAS[String(n).padStart(2, "0")];
-  if (!r || !String(r.rima || "").trim()) return;
+  const r = rimasActivas()[String(n).padStart(2, "0")];
+  const verso = String((r && r.rima) || "").trim();
+  if (!verso) return;
+  const nombre = String((r && r.referencia) || "").trim();
   try {
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(r.rima);
+    const u = new SpeechSynthesisUtterance(nombre ? nombre + ". " + verso : verso);
     u.lang = "es-MX";
     u.rate = 0.95;
-    const voces = speechSynthesis.getVoices();
-    const v = voces.find((x) => /es[-_]MX/i.test(x.lang)) || voces.find((x) => /^es/i.test(x.lang));
+    const v = elegirVoz();
     if (v) u.voice = v;
     speechSynthesis.speak(u);
   } catch (e) {}
+}
+
+function aplicarAjustesTele(a) {
+  rimasVersion = Number(a && a.rimasVersion) === 1 ? 1 : 2;
+  vozPreferida = a && a.voz === "masculina" ? "masculina" : "femenina";
 }
 
 function programarRima(n) {
@@ -61,6 +109,8 @@ function activarSonido() {
     if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
     const u = new SpeechSynthesisUtterance("Sonido activado.");
     u.lang = "es-MX";
+    const v = elegirVoz();
+    if (v) u.voice = v;
     speechSynthesis.speak(u);
     const b = document.getElementById("btnSonido");
     if (b) {
@@ -198,6 +248,10 @@ function pintarAnuncio() {
 }
 
 cargarRimas();
+if ("speechSynthesis" in window) {
+  cargarVoces();
+  try { speechSynthesis.addEventListener("voiceschanged", cargarVoces); } catch (e) {}
+}
 const btnSonido = document.getElementById("btnSonido");
 if (btnSonido) btnSonido.addEventListener("click", activarSonido);
 
@@ -423,6 +477,8 @@ function pintar() {
 
 cuandoLotListo((detalle) => {
   store = detalle.store;
+  aplicarAjustesTele(detalle.ajustes);
+  store.ajustes((a) => { aplicarAjustesTele(a); });
   store.estado((e) => { estado = e; pintar(); });
   store.gente((g) => { gente = g || {}; pintar(); });
   store.ronda((r) => { ronda = r; pintar(); });

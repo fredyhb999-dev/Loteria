@@ -34,6 +34,14 @@
 4. **Reclamo en pantalla**: confirma que el reloj se pausa y que al cerrar el mensaje vuelve a contar.
 5. **Manual**: cambia de nuevo a **Manual** y confirma que se habilitan «Siguiente» y «Anterior».
 
+## Prueba de rimas y voz
+
+1. **Panel**: en «Rimas y voz» deben venir la versión 2 y la voz femenina.
+2. **Tele**: con el sonido activado, saca una carta y revisa que diga el nombre, una pausa corta y el verso de la versión 2 con voz femenina.
+3. **Panel**: cambia a voz masculina, guarda y saca otra carta. La voz debe cambiar sin recargar la tele.
+4. **Panel**: cambia a versión 1, guarda y saca la misma carta: debe decir el verso de la versión 1.
+5. **Panel**: regresa a versión 2 y voz femenina.
+
 ## Prueba de sacar y ajustar
 
 1. **Sacar jugador**: en el panel o el mando debe aparecer la lista de los que están dentro. Cancelar no cambia nada; confirmar lo saca.

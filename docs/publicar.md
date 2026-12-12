@@ -52,7 +52,7 @@ El QR de la tele y del mando usa la dirección desde donde se abra la página. S
 
 - En la tele, oprime **Activar sonido** una vez; el navegador lo exige.
 - Revisa que la laptop tenga la salida de audio en el HDMI o en la bocina que vayas a usar.
-- Las rimas se llenan en `assets/rimas.json`; después de cambiarlas, vuelve a subir el archivo con `git push`.
+- Las rimas viven en `assets/rimas1.json` (sistema) y `assets/rimas2.json` (personal). La versión y la voz se eligen en el panel, en «Rimas y voz». Después de cambiar un archivo, súbelo con `git push`.
 
 ## 6. Probar en local con el celular
 

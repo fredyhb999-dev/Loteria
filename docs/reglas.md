@@ -120,10 +120,13 @@ Cada tabla tiene su botón «Lotería». Al oprimirlo, la app verifica el modo c
 
 ## 11. Rimas
 
-- Cada carta tiene una rima en `assets/rimas.json`, relacionada por su número: `01` a `40`.
+- Hay dos versiones: `assets/rimas1.json` (la del sistema) y `assets/rimas2.json` (la personal). Cada carta va por su número, `01` a `40`.
+- La versión y la voz se eligen **solo en el panel**, en «Rimas y voz». Por defecto van la versión 2 y la voz femenina.
+- La tele cambia sola al guardar. Si la versión elegida no carga, usa la 1.
 - Si la rima está vacía, la carta se muestra y no se dice nada.
-- La tele lee la rima después de voltear la carta. Si se pasa a otra carta, se corta la rima anterior.
+- La tele lee el nombre de la carta, una pausa corta y luego la rima. Si se pasa a otra carta, se corta la rima anterior.
 - El botón «Activar sonido» de la tele habilita la voz; el navegador lo exige.
+- La voz femenina o masculina depende de las voces instaladas en el equipo de la tele; si no existe la elegida, se usa otra en español.
 
 ## 12. Base técnica
 
