@@ -93,7 +93,7 @@ Cada tabla tiene su botón «Lotería». Al oprimirlo, la app verifica el modo c
 - **Nueva ronda**: empieza la siguiente sin devolver los saldos a 1000. Se conservan saldos, premios y las tablas guardadas de quienes quedaron fuera; las tablas de quienes jugaron se consumen.
 - **Terminar juego**: cierra todo y muestra el ranking por los premios ganados durante la noche. Si se oprime a media ronda, primero devuelve el pozo activo en proporción y luego muestra el ranking.
 - **Comenzar juego**: borra la partida anterior, devuelve los saldos a 1000 y conserva solo la lista de invitados y la configuración.
-- **Ranking**: se puede abrir en cualquier momento; muestra premios ganados, saldos y quiénes están fuera.
+- **Ranking**: se abre en el celular y en la tele con el botón del panel o del mando; al volver a oprimir, se quita en ambos. Solo muestra a quienes ganaron premios.
 
 ## 10. Panel y mando
 

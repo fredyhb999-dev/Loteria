@@ -95,11 +95,15 @@ function pintarRanking() {
     : `<p class="micro">Todavía no hay ganadores.</p>`;
 }
 
-function toggleRanking() {
-  const caja = $("#rankingPanel");
-  if (!caja) return;
-  caja.hidden = !caja.hidden;
-  if (!caja.hidden) pintarRanking();
+async function toggleRanking() {
+  try {
+    await store.setEstado({
+      mostrarRanking: !(estado && estado.mostrarRanking),
+      rankingActualizado: Date.now()
+    });
+  } catch (e) {
+    avisoControl(e.message || "No se pudo mostrar el ranking.", "error");
+  }
 }
 
 async function pedirAjuste() {
@@ -274,9 +278,15 @@ function pintar() {
   const btnCJ = $("#btnComenzarJuego");
   if (btnCJ) btnCJ.disabled = !listo;
   const btnRank = $("#btnRanking");
-  if (btnRank) btnRank.disabled = !listo;
+  if (btnRank) {
+    btnRank.disabled = !listo;
+    btnRank.textContent = estado && estado.mostrarRanking ? "Ocultar ranking" : "Ranking";
+  }
   const cajaRank = $("#rankingPanel");
-  if (cajaRank && !cajaRank.hidden) pintarRanking();
+  if (cajaRank) {
+    cajaRank.hidden = !(estado && estado.mostrarRanking);
+    if (!cajaRank.hidden) pintarRanking();
+  }
 
   quizasIniciar();
 }

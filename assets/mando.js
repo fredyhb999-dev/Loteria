@@ -117,11 +117,15 @@ function pintarRankingMando() {
     : `<p class="micro">Todavía no hay ganadores.</p>`;
 }
 
-function toggleRankingMando() {
-  const caja = $("#rankingMando");
-  if (!caja) return;
-  caja.hidden = !caja.hidden;
-  if (!caja.hidden) pintarRankingMando();
+async function toggleRankingMando() {
+  try {
+    await store.setEstado({
+      mostrarRanking: !(estado && estado.mostrarRanking),
+      rankingActualizado: Date.now()
+    });
+  } catch (e) {
+    avisoControlMando(e.message || "No se pudo mostrar el ranking.", "error");
+  }
 }
 
 async function pedirAjusteMando() {
@@ -266,9 +270,16 @@ function pintar() {
   setDis("btnMandoTerminarJuego", !store || juegoTerminado);
   setDis("btnMandoNuevaRonda", !store || !terminada || juegoTerminado);
   setDis("btnMandoComenzar", !store);
-  setDis("btnMandoRanking", !store);
+  const btnRank = $("#btnMandoRanking");
+  if (btnRank) {
+    btnRank.disabled = !store;
+    btnRank.textContent = estado && estado.mostrarRanking ? "Ocultar ranking" : "Ranking";
+  }
   const cajaRank = $("#rankingMando");
-  if (cajaRank && !cajaRank.hidden) pintarRankingMando();
+  if (cajaRank) {
+    cajaRank.hidden = !(estado && estado.mostrarRanking);
+    if (!cajaRank.hidden) pintarRankingMando();
+  }
 
   const baraja = ronda && Array.isArray(ronda.baraja) ? ronda.baraja : [];
   const vista = ronda ? Number(ronda.vista) : -1;

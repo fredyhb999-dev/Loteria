@@ -142,7 +142,7 @@ async function terminarJuego(store) {
   if (r && !r.terminada) {
     await terminarRonda(store, { motivo: "terminar-juego" });
   }
-  await store.setEstado({ juegoTerminado: true, fase: FASES.TERMINADA, terminadaEn: Date.now() });
+  await store.setEstado({ juegoTerminado: true, mostrarRanking: true, fase: FASES.TERMINADA, terminadaEn: Date.now() });
   return true;
 }
 
@@ -204,6 +204,7 @@ async function nuevaRonda(store) {
     ronda: nuevo,
     qrVisible: false,
     juegoTerminado: false,
+    mostrarRanking: false,
     cuentaHasta: firebase.firestore.FieldValue.delete(),
     inicioCuenta: firebase.firestore.FieldValue.delete(),
     inicioJuego: firebase.firestore.FieldValue.delete(),
@@ -254,6 +255,7 @@ async function comenzarJuego(store) {
     ronda: 1,
     qrVisible: false,
     juegoTerminado: false,
+    mostrarRanking: false,
     cuentaHasta: firebase.firestore.FieldValue.delete(),
     inicioCuenta: firebase.firestore.FieldValue.delete(),
     inicioJuego: firebase.firestore.FieldValue.delete(),

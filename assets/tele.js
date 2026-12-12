@@ -283,7 +283,7 @@ function pintar() {
 
   const rankingEl = document.getElementById("rankingTele");
   if (rankingEl) {
-    const visible = !!(estado && estado.juegoTerminado);
+    const visible = !!(estado && estado.mostrarRanking);
     rankingEl.hidden = !visible;
     if (visible) {
       const det = document.getElementById("rankingTeleDetalle");
