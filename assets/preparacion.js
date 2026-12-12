@@ -775,7 +775,6 @@ async function guardarModoCarta(store, { modo, minutos }) {
     const eSnap = await t.get(refEstado);
     if (!rSnap.exists || !eSnap.exists) throw new Error("La ronda no está lista.");
     const e = eSnap.data();
-    if (e.fase === FASES.TERMINADA) throw new Error("La ronda ya terminó.");
 
     const modoN = modo === "tiempo" ? "tiempo" : "manual";
     const minutosN = Math.trunc(Number(minutos));

@@ -56,7 +56,7 @@
 
 ## 6. El juego
 
-- El paso de cartas se elige en el panel o en el mando: **Manual** o **Por tiempo**.
+- El paso de cartas se elige en el panel o en el mando: **Manual** o **Por tiempo**. Se puede dejar configurado aun con la partida terminada; la siguiente partida lo conserva.
 - En modo manual, el encargado saca cada carta con «Siguiente».
 - En modo por tiempo se eligen de 1 a 5 minutos. La tele muestra el tiempo restante y saca la siguiente carta sola; «Siguiente» y «Anterior» se desactivan.
 - El reloj se pausa mientras hay un reclamo en pantalla y vuelve a contar al cerrarlo.

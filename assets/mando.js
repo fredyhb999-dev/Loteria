@@ -379,7 +379,7 @@ function pintar() {
   const modoActual = (ronda && ronda.modoCarta) || "manual";
   if (modoSel && document.activeElement !== modoSel) modoSel.value = modoActual;
   if (minInput && document.activeElement !== minInput) minInput.value = Number(ronda && ronda.minutosCarta) || 2;
-  const puedeModo = !!store && !!estado && !!ronda && estado.fase !== FASES.TERMINADA && adminOk;
+  const puedeModo = !!store && !!estado && !!ronda && adminOk;
   if (modoSel) modoSel.disabled = !puedeModo;
   if (minInput) minInput.disabled = !puedeModo || !modoSel || modoSel.value !== "tiempo";
   const btnModo = $("#btnGuardarModoCartaMando");
@@ -388,9 +388,12 @@ function pintar() {
   if (notaModo) {
     const m = modoSel ? modoSel.value : modoActual;
     const mins = minInput ? Number(minInput.value) || 2 : 2;
-    notaModo.textContent = m === "tiempo"
+    const texto = m === "tiempo"
       ? `La tele saca la siguiente carta cada ${mins} minuto${mins === 1 ? "" : "s"}.`
       : "Manual: el encargado saca cada carta.";
+    notaModo.textContent = estado && estado.fase === FASES.TERMINADA
+      ? `${texto} Se guardará para la próxima partida.`
+      : texto;
   }
 
   if (!adminOk) {
