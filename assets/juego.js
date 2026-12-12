@@ -95,13 +95,13 @@ function juegoTableroHtml(misTableros, rn, fueraHtml) {
     ? `<p class="micro">Ya ganados: ${ganados.map(etiquetaModo).join(", ")}.</p>`
     : "";
   const banner = abierto
-    ? `<div class="aviso-panel" data-tipo="ok">Hay un reclamo de Lotería. El juego está en pausa; puedes reclamar con otra tabla si te corresponde.</div>`
+    ? `<div class="aviso-panel" data-tipo="ok">Hay un reclamo de Lotería. Puedes seguir marcando y reclamar con otra tabla; el mando cerrará el reclamo para pagar.</div>`
     : "";
   const boton = yaReclamo
     ? `<button class="btn fantasma btn-ancho" type="button" disabled>Reclamo registrado con esta tabla</button>`
     : `<button class="btn oro btn-ancho" type="button" data-accion="loteria">Lotería</button>`;
   const pista = abierto
-    ? "No puedes marcar hasta que el mando cierre el reclamo."
+    ? "Sigue marcando si lo necesitas. El mando cerrará el reclamo cuando terminen de reclamar."
     : "Mantén una carta 3 segundos para verla completa. Con el zoom al 100 %, desliza para cambiar de tabla.";
 
   return `
@@ -140,7 +140,7 @@ function cambiarTablero(delta) {
 }
 
 async function toggleMarca(celda) {
-  if (!enJuegoActual || anuncioAbierto) return;
+  if (!enJuegoActual) return;
   const idx = Number(celda.dataset.celda);
   const lista = tablerosDe(yo, rondaN(), tableros);
   const t = lista[tableroIdx];
@@ -169,7 +169,26 @@ async function reclamar() {
   const lista = tablerosDe(yo, rondaN(), tableros);
   const t = lista[tableroIdx];
   if (!t) return;
-  await accion(() => reclamarLoteria(store, { guestId: yo, boardId: t.id }));
+  let res = null;
+  await accion(async () => {
+    res = await reclamarLoteria(store, { guestId: yo, boardId: t.id });
+  });
+  if (res && res.claim) mostrarReclamo(res.claim);
+}
+
+function mostrarReclamo(claim) {
+  const modal = document.getElementById("modalGane");
+  const titulo = document.getElementById("ganeTitulo");
+  const texto = document.getElementById("ganeTexto");
+  if (!modal || !titulo || !texto) return;
+  const modos = (claim.modos || []).map(etiquetaModo).join(" + ");
+  titulo.textContent = claim.absoluto ? "¡Lotería absoluta!" : "¡Lotería!";
+  texto.textContent = claim.absoluto
+    ? "Completaste la tabla. Esperando el cierre del mando para el monto."
+    : `${modos ? modos + ". " : ""}Reclamo válido. Esperando el cierre del mando para el monto.`;
+  modal.hidden = false;
+  const ok = document.getElementById("ganeOk");
+  if (ok) ok.onclick = () => { modal.hidden = true; };
 }
 
 function mostrarGaneSiToca() {

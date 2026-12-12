@@ -73,6 +73,8 @@ Cada tabla tiene su botón «Lotería». Al oprimirlo, la app verifica el modo c
 
 - Cada modo se puede ganar una sola vez por ronda. Al ganarse, se desactiva para todos.
 - Los reclamos de una carta siguen abiertos hasta que se quita el anuncio o se pasa a la siguiente carta.
+- Mientras el reclamo está abierto, los demás pueden seguir marcando y reclamar con otra tabla; el primer reclamo no bloquea a los demás.
+- El jugador que reclama ve en su celular, al instante, los modos que ganó; el monto se confirma cuando el mando cierra el reclamo.
 - Si dos o más reclaman el mismo modo en la misma carta, el premio se divide en partes iguales.
 - Si una persona reclama dos modos, se le pagan los dos.
 - Si en esa carta alguien logra el absoluto, el absoluto manda: no se paga ningún modo de esa carta y se avisa en la tele y en los celulares.
