@@ -13,7 +13,9 @@ Write-Host "1. Archivos base" -ForegroundColor Yellow
 $archivos = @(
   "index.html", "tele.html", "mando.html", "juego.html", "panel.html",
   "assets\estilos.css", "assets\datos.js", "assets\nucleo.js", "assets\base.js",
-  "assets\rimas1.json", "assets\rimas2.json", "assets\reverso.jpg", "assets\reloj.png", "assets\icono.ico",
+  "assets\rimas1.json", "assets\rimas2.json", "assets\reloj.png", "assets\icono.ico",
+  "assets\reversos\reverso1.jpg", "assets\reversos\reverso2.jpg", "assets\reversos\reverso3.jpg",
+  "assets\reversos\reverso4.jpg", "assets\reversos\reverso5.jpg",
   "assets\icono.png", "assets\fondos\celular.jpg", "assets\fondos\tele.jpg",
   "firestore.rules", "README.md", "docs\reglas.md",
   "docs\publicar.md", "docs\rimas.md", "docs\pruebas.md"

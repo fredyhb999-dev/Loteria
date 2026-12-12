@@ -30,6 +30,7 @@ const AJUSTES_POR_DEFECTO = {
   maxTablas: 5,
   rimasVersion: 2,
   voz: "femenina",
+  reverso: 5,
   porcentajes: {
     linea: 20,
     esquina: 15,
@@ -38,6 +39,14 @@ const AJUSTES_POR_DEFECTO = {
     absoluto: 35
   }
 };
+
+const REVERSOS = [
+  { id: 1, nombre: "Reverso 1" },
+  { id: 2, nombre: "Reverso 2" },
+  { id: 3, nombre: "Reverso 3" },
+  { id: 4, nombre: "Reverso 4" },
+  { id: 5, nombre: "Reverso 5" }
+];
 
 const FASES = {
   ESPERA: "espera",
@@ -85,6 +94,11 @@ function barajar(lista) {
 
 function archivoCarta(n) {
   return "assets/cartas/" + String(n).padStart(2, "0") + ".jpg";
+}
+
+function archivoReverso(n) {
+  const id = REVERSOS.some((r) => r.id === Number(n)) ? Number(n) : AJUSTES_POR_DEFECTO.reverso;
+  return "assets/reversos/reverso" + id + ".jpg";
 }
 
 function repartirTabla() {

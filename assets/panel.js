@@ -211,6 +211,36 @@ function pintarRimasVoz() {
   }
 }
 
+function pintarReverso() {
+  const sel = $("#reversoCarta");
+  const guardado = Number(ajustes && ajustes.reverso) || AJUSTES_POR_DEFECTO.reverso;
+  if (sel) {
+    if (!sel.dataset.listo) {
+      sel.innerHTML = REVERSOS.map((r) => `<option value="${r.id}">${r.nombre}</option>`).join("");
+      sel.dataset.listo = "1";
+    }
+    if (document.activeElement !== sel) sel.value = String(guardado);
+    sel.disabled = !listo;
+  }
+  pintarPreviewReverso();
+}
+
+function pintarPreviewReverso() {
+  const sel = $("#reversoCarta");
+  const guardado = Number(ajustes && ajustes.reverso) || AJUSTES_POR_DEFECTO.reverso;
+  const elegido = sel ? Number(sel.value) || guardado : guardado;
+  const prev = $("#previewReverso");
+  if (prev) prev.src = archivoReverso(elegido);
+  const btn = $("#btnGuardarReverso");
+  if (btn) btn.disabled = !listo;
+  const nota = $("#notaReverso");
+  if (nota) {
+    nota.textContent = elegido === guardado
+      ? `La tele y el mando usan el Reverso ${guardado}.`
+      : `Se usará el Reverso ${elegido} al guardar.`;
+  }
+}
+
 function pintarRanking() {
   const caja = $("#rankingPanel");
   if (!caja) return;
@@ -447,6 +477,7 @@ function pintar() {
   pintarModo();
   pintarVitrina();
   pintarRimasVoz();
+  pintarReverso();
   quizasIniciar();
 }
 
@@ -623,6 +654,20 @@ async function guardarRimasVoz() {
   }
 }
 
+async function guardarReverso() {
+  const id = Number($("#reversoCarta").value);
+  if (!REVERSOS.some((r) => r.id === id)) {
+    avisoAjustes("Elige un reverso.", "error");
+    return;
+  }
+  try {
+    await store.setAjustes({ reverso: id });
+    avisoAjustes(`La tele y el mando usarán el Reverso ${id}.`, "ok");
+  } catch (e) {
+    avisoAjustes(e.message || "No se pudo guardar el reverso.", "error");
+  }
+}
+
 async function cerrarApuesta() {
   const a = apuesta && Number(apuesta.ronda) === rondaN() ? apuesta : null;
   const preparando = a && a.estado === APUESTA.PREPARANDO;
@@ -747,6 +792,17 @@ function enlazar() {
   if (bvs && !bvs.dataset.listo) {
     bvs.dataset.listo = "1";
     bvs.addEventListener("click", () => moverVitrinaPanel(1));
+  }
+
+  const selRev = $("#reversoCarta");
+  if (selRev && !selRev.dataset.enlazado) {
+    selRev.dataset.enlazado = "1";
+    selRev.addEventListener("change", pintarPreviewReverso);
+  }
+  const btnRev = $("#btnGuardarReverso");
+  if (btnRev && !btnRev.dataset.enlazado) {
+    btnRev.dataset.enlazado = "1";
+    btnRev.addEventListener("click", guardarReverso);
   }
 
   const rv = $("#btnGuardarRimasVoz");

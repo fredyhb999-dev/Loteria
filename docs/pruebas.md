@@ -42,6 +42,12 @@
 4. **Panel**: cambia a versión 1, guarda y saca la misma carta: debe decir el verso de la versión 1.
 5. **Panel**: regresa a versión 2 y voz femenina.
 
+## Prueba del reverso
+
+1. **Panel**: en «Reverso de las cartas», elige otro y revisa la vista previa.
+2. **Guardar**: la tele y el mando deben mostrar el reverso elegido sin recargar.
+3. **Panel**: deja el reverso que quieras usar.
+
 ## Prueba de la vitrina
 
 1. **Panel**: sin partida activa, en «Cartas en la tele» oprime **Mostrar cartas**.

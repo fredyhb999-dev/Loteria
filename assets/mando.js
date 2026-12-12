@@ -8,6 +8,7 @@ let estado = null;
 let gente = {};
 let ronda = null;
 let apuesta = null;
+let ajustes = AJUSTES_POR_DEFECTO;
 let verificando = false;
 let barajaAsegurada = false;
 let genteListo = false;
@@ -382,7 +383,7 @@ function pintar() {
       : "Sin carta";
   }
   const img = $("#mandoCartaImg");
-  if (img) img.src = carta != null ? archivoCarta(carta) : "assets/reverso.jpg";
+  if (img) img.src = carta != null ? archivoCarta(carta) : archivoReverso(ajustes && ajustes.reverso);
   const info = $("#mandoCartaInfo");
   if (info) {
     info.textContent = vt
@@ -545,6 +546,7 @@ function enlazarTabs() {
 
 cuandoLotListo((detalle) => {
   store = detalle.store;
+  ajustes = detalle.ajustes || AJUSTES_POR_DEFECTO;
   enlazarTabs();
   const btnQR = $("#btnQR");
   if (btnQR) btnQR.addEventListener("click", alternarQR);
@@ -589,6 +591,7 @@ cuandoLotListo((detalle) => {
   store.gente((g) => { gente = g || {}; genteListo = true; pintar(); });
   store.ronda((r) => { ronda = r; pintar(); });
   store.apuestas((a) => { apuesta = a; pintar(); });
+  store.ajustes((a) => { ajustes = a || AJUSTES_POR_DEFECTO; pintar(); });
 
   if (cartaTimer) clearInterval(cartaTimer);
   cartaTimer = setInterval(() => {

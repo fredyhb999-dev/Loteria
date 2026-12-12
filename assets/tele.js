@@ -17,6 +17,7 @@ let asegurandoBaraja = false;
 let RIMAS = { 1: {}, 2: {} };
 let rimasVersion = 2;
 let vozPreferida = "femenina";
+let reversoActual = 5;
 let VOCES = [];
 let ultimaCartaClave = "";
 let rimaToken = 0;
@@ -96,6 +97,9 @@ function decirRima(n) {
 function aplicarAjustesTele(a) {
   rimasVersion = Number(a && a.rimasVersion) === 1 ? 1 : 2;
   vozPreferida = a && a.voz === "masculina" ? "masculina" : "femenina";
+  reversoActual = Number(a && a.reverso) || AJUSTES_POR_DEFECTO.reverso;
+  const img = document.querySelector(".baraja-reverso");
+  if (img) img.src = archivoReverso(reversoActual);
 }
 
 function programarRima(n) {

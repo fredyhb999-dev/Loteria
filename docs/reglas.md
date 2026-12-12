@@ -116,6 +116,7 @@ Cada tabla tiene su botón «Lotería». Al oprimirlo, la app verifica el modo c
 - **Juego**: mostrar u ocultar el QR en cualquier momento (también con la partida en curso), carta siguiente, carta anterior, quitar anuncio y volver a barajear.
 - **Control**: sacar jugador, ajustar SnowCoins, terminar ronda, nueva ronda, terminar juego, comenzar juego y ranking.
 - El panel de la computadora tiene las mismas acciones de control y sirve de respaldo.
+- El panel elige el **reverso de las cartas**, del Reverso 1 al Reverso 5. La tele y el mando lo aplican al guardar; el mando no tiene selector. Los archivos están en `assets/reversos/reverso1.jpg` a `reverso5.jpg`.
 - Las acciones delicadas piden confirmación. «Comenzar juego» pide doble confirmación.
 - **Ajustar SnowCoins**: se elige al jugador de una lista y se escribe cuánto sumar o restar. Es privado, no se anuncia a los demás, no entra al pozo y no cuenta como premio para el ranking. No se puede usar mientras hay una apuesta en curso.
 
