@@ -10,12 +10,29 @@ let ronda = null;
 let apuesta = null;
 let verificando = false;
 let barajaAsegurada = false;
+let genteListo = false;
+let yo = localStorage.getItem("lot_yo") || null;
+let cartaTimer = null;
+let avanzandoCarta = false;
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
 function rondaN() {
   return Number(ronda && ronda.n) || 1;
+}
+
+function soyAdmin() {
+  const adminId = estado && estado.adminId;
+  if (!adminId) return true;
+  if (!genteListo) return adminId === yo;
+  if (!gente[adminId]) return true;
+  return adminId === yo;
+}
+
+function nombreAdmin() {
+  const adminId = estado && estado.adminId;
+  return adminId && gente[adminId] ? gente[adminId].nombre : "";
 }
 
 function urlEntrada() {
@@ -32,7 +49,7 @@ function apuestaDeRonda() {
 }
 
 function quizasIniciar() {
-  if (verificando || !store || !ronda || !estado) return;
+  if (verificando || !store || !ronda || !estado || !soyAdmin()) return;
   if (estado.fase !== FASES.ESPERA && estado.fase !== FASES.PREPARACION) return;
   const a = apuestaDeRonda();
   if (apuestaActiva(a)) return;
@@ -43,7 +60,7 @@ function quizasIniciar() {
 }
 
 function asegurarBarajaSiToca() {
-  if (barajaAsegurada || !store || !estado || estado.fase !== FASES.JUEGO) return;
+  if (barajaAsegurada || !store || !estado || estado.fase !== FASES.JUEGO || !soyAdmin()) return;
   if (ronda && Array.isArray(ronda.baraja) && ronda.baraja.length === 40) {
     barajaAsegurada = true;
     return;
@@ -217,6 +234,14 @@ function pintar() {
   const dentro = Object.values(gente || {}).filter((g) => g.entro).length;
   const resumen = resumenListos(gente, rondaN());
   const pozo = Number(ronda && ronda.pozo) || 0;
+  const adminOk = soyAdmin();
+  const avisoAdmin = $("#mandoAdminAviso");
+  if (avisoAdmin) {
+    avisoAdmin.hidden = adminOk;
+    avisoAdmin.textContent = adminOk
+      ? ""
+      : `El mando lo tiene ${nombreAdmin() || "otro jugador"}. Pídele al organizador que te lo asigne.`;
+  }
 
   $$("[data-dentro]").forEach((el) => { el.textContent = dentro; });
   $$("[data-faltan]").forEach((el) => { el.textContent = Math.max(0, total - dentro); });
@@ -298,6 +323,7 @@ function pintar() {
   const indice = Number(ronda && ronda.indice) || 0;
   const carta = vista >= 0 && vista < baraja.length ? baraja[vista] : null;
   const enJuego = estado && estado.fase === FASES.JUEGO;
+  const modoTiempo = !!(ronda && ronda.modoCarta === "tiempo");
 
   const titulo = $("#mandoCartaTitulo");
   if (titulo) titulo.textContent = carta != null ? `Carta ${vista + 1} de ${baraja.length}` : "Sin carta";
@@ -312,9 +338,9 @@ function pintar() {
   const anuncio = ronda && ronda.anuncio;
   const abierto = !!(anuncio && anuncio.abierto);
   const btnAnterior = $("#btnAnterior");
-  if (btnAnterior) btnAnterior.disabled = !enJuego || abierto || vista <= 0;
+  if (btnAnterior) btnAnterior.disabled = !enJuego || abierto || modoTiempo || vista <= 0;
   const btnSiguiente = $("#btnSiguiente");
-  if (btnSiguiente) btnSiguiente.disabled = !enJuego || abierto || (baraja.length > 0 && indice >= baraja.length && vista >= indice - 1);
+  if (btnSiguiente) btnSiguiente.disabled = !enJuego || abierto || modoTiempo || (baraja.length > 0 && indice >= baraja.length && vista >= indice - 1);
   const btnBarajear = $("#btnBarajear");
   if (btnBarajear) btnBarajear.disabled = !enJuego || abierto || !baraja.length || indice < baraja.length;
   const btnQuitar = $("#btnQuitarAnuncio");
@@ -328,6 +354,31 @@ function pintar() {
     } else {
       reclamo.textContent = "";
     }
+  }
+
+  const modoSel = $("#modoCartaMando");
+  const minInput = $("#minutosCartaMando");
+  const modoActual = (ronda && ronda.modoCarta) || "manual";
+  if (modoSel && document.activeElement !== modoSel) modoSel.value = modoActual;
+  if (minInput && document.activeElement !== minInput) minInput.value = Number(ronda && ronda.minutosCarta) || 2;
+  const puedeModo = !!store && !!estado && !!ronda && estado.fase !== FASES.TERMINADA && adminOk;
+  if (modoSel) modoSel.disabled = !puedeModo;
+  if (minInput) minInput.disabled = !puedeModo || !modoSel || modoSel.value !== "tiempo";
+  const btnModo = $("#btnGuardarModoCartaMando");
+  if (btnModo) btnModo.disabled = !puedeModo;
+  const notaModo = $("#notaModoCartaMando");
+  if (notaModo) {
+    const m = modoSel ? modoSel.value : modoActual;
+    const mins = minInput ? Number(minInput.value) || 2 : 2;
+    notaModo.textContent = m === "tiempo"
+      ? `La tele saca la siguiente carta cada ${mins} minuto${mins === 1 ? "" : "s"}.`
+      : "Manual: el encargado saca cada carta.";
+  }
+
+  if (!adminOk) {
+    $$("#pestanaJuego button, #pestanaControl button").forEach((b) => { b.disabled = true; });
+    if (modoSel) modoSel.disabled = true;
+    if (minInput) minInput.disabled = true;
   }
 
   if (enJuego) asegurarBarajaSiToca();
@@ -387,6 +438,19 @@ async function forzar() {
   }
 }
 
+async function guardarModoMando() {
+  const modo = $("#modoCartaMando").value;
+  const minutos = Number($("#minutosCartaMando").value);
+  try {
+    await guardarModoCarta(store, { modo, minutos });
+    avisoControlMando(modo === "tiempo"
+      ? `Cartas cada ${minutos} minuto${minutos === 1 ? "" : "s"}.`
+      : "Paso manual activado.", "ok");
+  } catch (e) {
+    avisoControlMando(e.message || "No se pudo guardar el paso de cartas.", "error");
+  }
+}
+
 function enlazarTabs() {
   $$("[data-pestana]").forEach((tab) => {
     tab.addEventListener("click", () => {
@@ -423,6 +487,10 @@ cuandoLotListo((detalle) => {
   if (btnBarajear) btnBarajear.addEventListener("click", barajear);
   const btnQuitar = $("#btnQuitarAnuncio");
   if (btnQuitar) btnQuitar.addEventListener("click", quitarAnuncio);
+  const btnModo = $("#btnGuardarModoCartaMando");
+  if (btnModo) btnModo.addEventListener("click", guardarModoMando);
+  const modoSel = $("#modoCartaMando");
+  if (modoSel) modoSel.addEventListener("change", pintar);
   const controles = [
     ["btnMandoSacar", pedirSacarMando],
     ["btnMandoAjustar", pedirAjusteMando],
@@ -441,9 +509,26 @@ cuandoLotListo((detalle) => {
   }
 
   store.estado((e) => { estado = e; pintar(); });
-  store.gente((g) => { gente = g || {}; pintar(); });
+  store.gente((g) => { gente = g || {}; genteListo = true; pintar(); });
   store.ronda((r) => { ronda = r; pintar(); });
   store.apuestas((a) => { apuesta = a; pintar(); });
+
+  if (cartaTimer) clearInterval(cartaTimer);
+  cartaTimer = setInterval(() => {
+    if (!store || !ronda || !estado || !soyAdmin()) return;
+    if (ronda.modoCarta !== "tiempo" || estado.fase !== FASES.JUEGO) return;
+    if (ronda.anuncio && ronda.anuncio.abierto) return;
+    if (avanzandoCarta) return;
+    const baraja = Array.isArray(ronda.baraja) ? ronda.baraja : [];
+    const indice = Number(ronda.indice) || 0;
+    const vista = ronda.vista != null ? Number(ronda.vista) : -1;
+    if (vista >= 0 && indice >= baraja.length && vista >= indice - 1) return;
+    const proxima = Number(ronda.proximaCartaEn) || 0;
+    if (proxima && Date.now() < proxima) return;
+    avanzandoCarta = true;
+    avanzarPorTiempo(store).catch(() => {}).finally(() => { avanzandoCarta = false; });
+  }, 1000);
+
   pintar();
 });
 
@@ -458,8 +543,13 @@ cuandoLotError(() => {
   if (btnForzar) btnForzar.disabled = true;
   ["btnAnterior", "btnSiguiente", "btnBarajear", "btnQuitarAnuncio",
     "btnMandoSacar", "btnMandoAjustar", "btnMandoTerminarRonda", "btnMandoTerminarJuego",
-    "btnMandoNuevaRonda", "btnMandoComenzar", "btnMandoRanking"].forEach((id) => {
+    "btnMandoNuevaRonda", "btnMandoComenzar", "btnMandoRanking",
+    "btnGuardarModoCartaMando", "modoCartaMando", "minutosCartaMando"].forEach((id) => {
     const b = document.getElementById(id);
     if (b) b.disabled = true;
   });
+  if (cartaTimer) {
+    clearInterval(cartaTimer);
+    cartaTimer = null;
+  }
 });

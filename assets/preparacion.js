@@ -20,6 +20,12 @@ function turnoSiguiente(a, respuestas) {
   return orden.find((id) => !respuestas[id]) || null;
 }
 
+function mensajeTeleActivo(estado, ronda) {
+  if (ronda && ronda.anuncio && ronda.anuncio.abierto) return "anuncio";
+  if (estado && estado.mostrarRanking) return "ranking";
+  return "";
+}
+
 function tieneTabla(g, rondaN) {
   return Number(g && g.rondaTableros) === Number(rondaN) && (Number(g && g.tablerosRonda) || 0) >= 1;
 }
@@ -707,30 +713,38 @@ async function asegurarBaraja(store) {
   });
 }
 
+function siguienteCartaTx(r, { porTiempo = false, ahora = Date.now() } = {}) {
+  const baraja = Array.isArray(r.baraja) ? r.baraja : [];
+  if (baraja.length !== 40) return null;
+  const indice = Number(r.indice) || 0;
+  const vista = r.vista != null ? Number(r.vista) : -1;
+  const minutos = Number(r.minutosCarta) || 0;
+  const proxima = porTiempo && minutos > 0 ? ahora + minutos * 60000 : 0;
+
+  if (vista < indice - 1) {
+    return { vista: vista + 1, cartaEn: ahora, proximaCartaEn: proxima };
+  }
+  if (indice >= baraja.length) return null;
+
+  const n = baraja[indice];
+  const cantadas = Array.isArray(r.cantadas) ? r.cantadas.slice() : [];
+  if (!cantadas.includes(n)) cantadas.push(n);
+  return { indice: indice + 1, vista: indice, cantadas, cartaEn: ahora, proximaCartaEn: proxima };
+}
+
 async function siguienteCarta(store) {
   return store.txRonda((r) => {
-    const baraja = Array.isArray(r.baraja) ? r.baraja : [];
-    if (baraja.length !== 40) return null;
-    const indice = Number(r.indice) || 0;
-    const vista = r.vista != null ? Number(r.vista) : -1;
-
-    if (vista < indice - 1) {
-      return { vista: vista + 1, cartaEn: Date.now() };
-    }
-    if (indice >= baraja.length) return null;
-
-    const n = baraja[indice];
-    const cantadas = Array.isArray(r.cantadas) ? r.cantadas.slice() : [];
-    if (!cantadas.includes(n)) cantadas.push(n);
-    return { indice: indice + 1, vista: indice, cantadas, cartaEn: Date.now() };
+    if (r.modoCarta === "tiempo") return null;
+    return siguienteCartaTx(r, { porTiempo: false });
   });
 }
 
 async function anteriorCarta(store) {
   return store.txRonda((r) => {
+    if (r.modoCarta === "tiempo") return null;
     const vista = r.vista != null ? Number(r.vista) : -1;
     if (vista <= 0) return null;
-    return { vista: vista - 1, cartaEn: Date.now() };
+    return { vista: vista - 1, cartaEn: Date.now(), proximaCartaEn: 0 };
   });
 }
 
@@ -739,12 +753,98 @@ async function volverABarajear(store) {
     const baraja = Array.isArray(r.baraja) ? r.baraja : [];
     const indice = Number(r.indice) || 0;
     if (baraja.length !== 40 || indice < baraja.length) return null;
+    const ahora = Date.now();
     return {
       baraja: barajar(CARTAS.map((c) => c.n)),
       indice: 0,
       vista: -1,
       ciclo: (Number(r.ciclo) || 1) + 1,
-      cartaEn: Date.now()
+      cartaEn: ahora,
+      proximaCartaEn: r.modoCarta === "tiempo" ? ahora : 0
     };
+  });
+}
+
+async function guardarModoCarta(store, { modo, minutos }) {
+  const db = store.db;
+  const refRonda = db.collection(COL.ronda).doc("principal");
+  const refEstado = db.collection(COL.estado).doc("principal");
+
+  return db.runTransaction(async (t) => {
+    const rSnap = await t.get(refRonda);
+    const eSnap = await t.get(refEstado);
+    if (!rSnap.exists || !eSnap.exists) throw new Error("La ronda no está lista.");
+    const e = eSnap.data();
+    if (e.fase === FASES.TERMINADA) throw new Error("La ronda ya terminó.");
+
+    const modoN = modo === "tiempo" ? "tiempo" : "manual";
+    const minutosN = Math.trunc(Number(minutos));
+    if (modoN === "tiempo" && (!Number.isFinite(minutosN) || minutosN < 1 || minutosN > 5)) {
+      throw new Error("Elige de 1 a 5 minutos.");
+    }
+
+    const r = rSnap.data();
+    const enJuego = e.fase === FASES.JUEGO;
+    const vista = r.vista != null ? Number(r.vista) : -1;
+    let proximaCartaEn = 0;
+    if (modoN === "tiempo" && enJuego) {
+      proximaCartaEn = vista >= 0 ? Date.now() + minutosN * 60000 : Date.now();
+    }
+
+    t.set(refRonda, {
+      modoCarta: modoN,
+      minutosCarta: modoN === "tiempo" ? minutosN : 0,
+      proximaCartaEn
+    }, { merge: true });
+    return { modo: modoN, minutos: minutosN, proximaCartaEn };
+  });
+}
+
+async function avanzarPorTiempo(store) {
+  const db = store.db;
+  const refRonda = db.collection(COL.ronda).doc("principal");
+  const refEstado = db.collection(COL.estado).doc("principal");
+
+  return db.runTransaction(async (t) => {
+    const rSnap = await t.get(refRonda);
+    const eSnap = await t.get(refEstado);
+    if (!rSnap.exists || !eSnap.exists) return null;
+    const r = rSnap.data();
+    const e = eSnap.data();
+    if (e.fase !== FASES.JUEGO) return null;
+    if (r.modoCarta !== "tiempo") return null;
+    if (r.terminada) return null;
+    if (r.anuncio && r.anuncio.abierto) return null;
+
+    const minutos = Number(r.minutosCarta) || 0;
+    if (minutos < 1) return null;
+    const ahora = Date.now();
+    const proxima = Number(r.proximaCartaEn) || 0;
+    const baraja = Array.isArray(r.baraja) ? r.baraja : [];
+    const indice = Number(r.indice) || 0;
+    const vista = r.vista != null ? Number(r.vista) : -1;
+    const agotada = vista >= 0 && indice >= baraja.length && vista >= indice - 1;
+
+    if (!proxima) {
+      if (agotada) return null;
+      if (vista < 0) {
+        const salida = siguienteCartaTx(r, { porTiempo: true, ahora });
+        if (!salida) return null;
+        t.set(refRonda, salida, { merge: true });
+        return salida;
+      }
+      const nueva = ahora + minutos * 60000;
+      t.set(refRonda, { proximaCartaEn: nueva }, { merge: true });
+      return { proximaCartaEn: nueva };
+    }
+
+    if (ahora < proxima) return null;
+    const salida = siguienteCartaTx(r, { porTiempo: true, ahora });
+    if (!salida) {
+      t.set(refRonda, { proximaCartaEn: 0 }, { merge: true });
+      return null;
+    }
+    t.set(refRonda, salida, { merge: true });
+    return salida;
   });
 }

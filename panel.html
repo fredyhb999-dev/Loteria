@@ -29,6 +29,7 @@
   <section class="panel">
     <h1>Panel <em>de Año Nuevo</em></h1>
     <p class="micro">Registra a los invitados y ajusta la ronda.</p>
+    <a class="btn fantasma btn-chico volver-jugar" href="juego.html">Regresar a jugar</a>
     <div class="estado-base" data-estado-base>Conectando…</div>
 
     <div class="fichas">
@@ -81,6 +82,28 @@
       <button id="btnPanelPasarTurno" class="btn" type="button" disabled>Pasar turno</button>
       <button id="btnPanelForzarInicio" class="btn oro" type="button" disabled>Forzar inicio</button>
     </div>
+
+    <div class="lista-cabecera"><h2>Encargado del mando</h2></div>
+    <p class="micro" id="adminActual">Sin encargado: el mando está libre.</p>
+    <div class="form-fila">
+      <label class="sr-only" for="adminSelect">Encargado del mando</label>
+      <select id="adminSelect" disabled></select>
+      <button id="btnAsignarAdmin" class="btn oro" type="button" disabled>Asignar mando</button>
+      <button id="btnQuitarAdmin" class="btn" type="button" disabled>Quitar</button>
+    </div>
+
+    <div class="lista-cabecera"><h2>Paso de cartas</h2></div>
+    <div class="form-fila">
+      <label class="sr-only" for="modoCarta">Paso de cartas</label>
+      <select id="modoCarta" disabled>
+        <option value="manual">Manual</option>
+        <option value="tiempo">Por tiempo</option>
+      </select>
+      <label class="sr-only" for="minutosCarta">Minutos por carta</label>
+      <input id="minutosCarta" type="number" min="1" max="5" step="1" inputmode="numeric" value="2" disabled>
+      <button id="btnGuardarModoCarta" class="btn oro" type="button" disabled>Guardar</button>
+    </div>
+    <p class="micro" id="notaModoCarta">Manual: el encargado saca cada carta.</p>
 
     <div class="lista-cabecera"><h2>Controles</h2></div>
     <div class="grid-control">

@@ -16,6 +16,8 @@ let tablerosListo = false;
 let rondaListo = false;
 let yo = localStorage.getItem("lot_yo") || null;
 let cuentaTimer = null;
+let cartaTimerJuego = null;
+let avanzandoCartaJuego = false;
 
 const ui = { monto: "", subida: "", ocupado: false, error: "" };
 let preparandoLocal = false;
@@ -484,6 +486,24 @@ function programarCuenta() {
   cuentaTimer = setInterval(tick, 250);
 }
 
+function actualizarAvisoMando() {
+  const aviso = document.getElementById("avisoMando");
+  if (!aviso) return;
+  const esAdmin = !!(estado && estado.adminId && estado.adminId === yo);
+  aviso.hidden = !(esAdmin && mensajeTeleActivo(estado, ronda));
+}
+
+async function cerrarMensajeTele() {
+  if (!estado || !ronda) return;
+  if (ronda.anuncio && ronda.anuncio.abierto) {
+    await accion(() => cerrarAnuncio(store));
+    return;
+  }
+  if (estado.mostrarRanking) {
+    await accion(() => store.setEstado({ mostrarRanking: false, rankingActualizado: Date.now() }));
+  }
+}
+
 function pintar() {
   if (!yo) {
     location.replace("index.html");
@@ -620,6 +640,14 @@ function pintar() {
     }
   }
 
+  const btnMando = document.getElementById("btnMandoFlotante");
+  if (btnMando) {
+    const esAdmin = !!(estado && estado.adminId && estado.adminId === yo);
+    const manual = !(ronda && ronda.modoCarta === "tiempo");
+    btnMando.hidden = !(esAdmin && manual && fase === FASES.JUEGO);
+  }
+  actualizarAvisoMando();
+
   programarCuenta();
   mostrarGaneSiToca();
 }
@@ -738,6 +766,9 @@ if (overlayCarta) {
   });
 }
 
+const btnCerrarMensaje = document.getElementById("btnCerrarMensaje");
+if (btnCerrarMensaje) btnCerrarMensaje.addEventListener("click", cerrarMensajeTele);
+
 cuandoLotListo((detalle) => {
   store = detalle.store;
   if (!yo) {
@@ -749,6 +780,23 @@ cuandoLotListo((detalle) => {
   store.ronda((r) => { ronda = r; rondaListo = true; pintar(); });
   store.estado((e) => { estado = e; pintar(); });
   store.apuestas((a) => { apuesta = a; preparandoLocal = false; pintar(); });
+
+  if (cartaTimerJuego) clearInterval(cartaTimerJuego);
+  cartaTimerJuego = setInterval(() => {
+    if (!store || !estado || !ronda || !estado.adminId || estado.adminId !== yo) return;
+    if (ronda.modoCarta !== "tiempo" || estado.fase !== FASES.JUEGO) return;
+    if (ronda.anuncio && ronda.anuncio.abierto) return;
+    if (avanzandoCartaJuego) return;
+    const baraja = Array.isArray(ronda.baraja) ? ronda.baraja : [];
+    const indice = Number(ronda.indice) || 0;
+    const vista = ronda.vista != null ? Number(ronda.vista) : -1;
+    if (vista >= 0 && indice >= baraja.length && vista >= indice - 1) return;
+    const proxima = Number(ronda.proximaCartaEn) || 0;
+    if (proxima && Date.now() < proxima) return;
+    avanzandoCartaJuego = true;
+    avanzarPorTiempo(store).catch(() => {}).finally(() => { avanzandoCartaJuego = false; });
+  }, 1000);
+
   pintar();
 });
 
@@ -758,4 +806,12 @@ cuandoLotError(() => {
       <h1>Sin conexión con la base</h1>
       <p class="micro">Pídele al organizador que revise la conexión.</p>
     </section>`;
+  const aviso = document.getElementById("avisoMando");
+  if (aviso) aviso.hidden = true;
+  const btnMando = document.getElementById("btnMandoFlotante");
+  if (btnMando) btnMando.hidden = true;
+  if (cartaTimerJuego) {
+    clearInterval(cartaTimerJuego);
+    cartaTimerJuego = null;
+  }
 });

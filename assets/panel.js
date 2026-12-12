@@ -86,6 +86,70 @@ function avisoControl(texto, tipo = "") {
   if (texto) avisoControl._t = setTimeout(() => { el.textContent = ""; }, 7000);
 }
 
+function adminActual() {
+  const id = estado && estado.adminId;
+  return id && gente[id] ? { id, ...gente[id] } : null;
+}
+
+function pintarAdmin() {
+  const sel = $("#adminSelect");
+  const actual = adminActual();
+  const jugadores = Object.entries(gente || {})
+    .map(([id, g]) => ({ id, ...g }))
+    .filter((g) => g.entro)
+    .sort((a, b) => String(a.nombre || "").localeCompare(String(b.nombre || ""), "es", { sensitivity: "base" }));
+
+  if (sel) {
+    const prev = sel.value;
+    sel.innerHTML = jugadores.length
+      ? jugadores.map((g) => `<option value="${esc(g.id)}">${esc(g.nombre || g.id)}</option>`).join("")
+      : `<option value="">No hay jugadores dentro</option>`;
+    const elegido = jugadores.some((g) => g.id === prev)
+      ? prev
+      : (actual ? actual.id : (jugadores[0] && jugadores[0].id) || "");
+    sel.value = elegido;
+    sel.disabled = !listo || !jugadores.length;
+  }
+
+  const nota = $("#adminActual");
+  if (nota) {
+    nota.textContent = actual
+      ? `El mando lo tiene ${actual.nombre}.`
+      : "Sin encargado: el mando está libre.";
+  }
+
+  const asignar = $("#btnAsignarAdmin");
+  if (asignar) asignar.disabled = !listo || !jugadores.length || !sel || !sel.value;
+  const quitar = $("#btnQuitarAdmin");
+  if (quitar) quitar.disabled = !listo || !actual;
+
+  const linkMando = document.querySelector('.links-base a[href="mando.html"]');
+  if (linkMando) linkMando.textContent = actual ? `Mando (${actual.nombre})` : "Mando";
+}
+
+function pintarModo() {
+  const sel = $("#modoCarta");
+  const min = $("#minutosCarta");
+  const actual = (ronda && ronda.modoCarta) || "manual";
+  if (sel && document.activeElement !== sel) sel.value = actual;
+  if (min && document.activeElement !== min) min.value = Number(ronda && ronda.minutosCarta) || 2;
+
+  const puede = listo && !!estado && !!ronda && estado.fase !== FASES.TERMINADA;
+  if (sel) sel.disabled = !puede;
+  if (min) min.disabled = !puede || !sel || sel.value !== "tiempo";
+  const btn = $("#btnGuardarModoCarta");
+  if (btn) btn.disabled = !puede;
+
+  const nota = $("#notaModoCarta");
+  if (nota) {
+    const m = sel ? sel.value : actual;
+    const mins = min ? Number(min.value) || 2 : 2;
+    nota.textContent = m === "tiempo"
+      ? `La tele saca la siguiente carta cada ${mins} minuto${mins === 1 ? "" : "s"}.`
+      : "Manual: el encargado saca cada carta.";
+  }
+}
+
 function pintarRanking() {
   const caja = $("#rankingPanel");
   if (!caja) return;
@@ -300,6 +364,8 @@ function pintar() {
     if (!cajaRank.hidden) pintarRanking();
   }
 
+  pintarAdmin();
+  pintarModo();
   quizasIniciar();
 }
 
@@ -392,6 +458,43 @@ async function guardarPct() {
   }
 }
 
+async function asignarAdmin() {
+  const sel = $("#adminSelect");
+  const id = sel && sel.value;
+  if (!id || !gente[id]) {
+    avisoPanel("Elige un jugador que ya esté dentro.", "error");
+    return;
+  }
+  try {
+    await store.setEstado({ adminId: id, adminEn: Date.now() });
+    avisoPanel(`Mando asignado a ${gente[id].nombre}.`, "ok");
+  } catch (e) {
+    avisoPanel("No se pudo asignar: " + (e.message || "revisa la conexión."), "error");
+  }
+}
+
+async function quitarAdmin() {
+  try {
+    await store.setEstado({ adminId: null, adminEn: Date.now() });
+    avisoPanel("El mando quedó libre.", "ok");
+  } catch (e) {
+    avisoPanel("No se pudo quitar: " + (e.message || "revisa la conexión."), "error");
+  }
+}
+
+async function guardarModoPanel() {
+  const modo = $("#modoCarta").value;
+  const minutos = Number($("#minutosCarta").value);
+  try {
+    await guardarModoCarta(store, { modo, minutos });
+    avisoAjustes(modo === "tiempo"
+      ? `Cartas cada ${minutos} minuto${minutos === 1 ? "" : "s"}.`
+      : "Paso manual activado.", "ok");
+  } catch (e) {
+    avisoAjustes(e.message || "No se pudo guardar el paso de cartas.", "error");
+  }
+}
+
 async function cerrarApuesta() {
   const a = apuesta && Number(apuesta.ronda) === rondaN() ? apuesta : null;
   const preparando = a && a.estado === APUESTA.PREPARANDO;
@@ -476,6 +579,30 @@ function enlazar() {
   if (guardarPctBtn && !guardarPctBtn.dataset.listo) {
     guardarPctBtn.dataset.listo = "1";
     guardarPctBtn.addEventListener("click", guardarPct);
+  }
+
+  const asignar = $("#btnAsignarAdmin");
+  if (asignar && !asignar.dataset.listo) {
+    asignar.dataset.listo = "1";
+    asignar.addEventListener("click", asignarAdmin);
+  }
+
+  const quitar = $("#btnQuitarAdmin");
+  if (quitar && !quitar.dataset.listo) {
+    quitar.dataset.listo = "1";
+    quitar.addEventListener("click", quitarAdmin);
+  }
+
+  const modoSel = $("#modoCarta");
+  if (modoSel && !modoSel.dataset.listo) {
+    modoSel.dataset.listo = "1";
+    modoSel.addEventListener("change", pintar);
+  }
+
+  const btnModo = $("#btnGuardarModoCarta");
+  if (btnModo && !btnModo.dataset.listo) {
+    btnModo.dataset.listo = "1";
+    btnModo.addEventListener("click", guardarModoPanel);
   }
 
   const cerrar = $("#btnPanelCerrarApuesta");

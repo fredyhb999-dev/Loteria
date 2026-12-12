@@ -50,10 +50,17 @@
 - Los que entraron pero no compraron tabla quedan fuera cuando empieza la ronda, con su aviso.
 - Quien rechazó una apuesta queda fuera y tampoco bloquea el inicio para los demás.
 - Cuando todos los jugadores conectados con tabla están listos, se avisa y empieza una cuenta regresiva de 5 segundos en un recuadro sobre el fondo, con el reloj a la izquierda y el número a la derecha.
+- El panel asigna el mando a un solo jugador que ya entró. Mientras lo tenga, solo su celular controla el mando; el organizador puede cambiarlo o quitarlo.
+- El encargado recibe un aviso flotante cuando hay un mensaje en la tele (reclamo o ranking) y puede cerrarlo desde su celular.
+- En modo manual, el encargado tiene un botón flotante «Mando» en su celular. El mando y el panel tienen un enlace para volver a jugar.
 
 ## 6. El juego
 
-- El mando saca las cartas: siguiente, anterior, quitar anuncio y volver a barajear.
+- El paso de cartas se elige en el panel o en el mando: **Manual** o **Por tiempo**.
+- En modo manual, el encargado saca cada carta con «Siguiente».
+- En modo por tiempo se eligen de 1 a 5 minutos. La tele muestra el tiempo restante y saca la siguiente carta sola; «Siguiente» y «Anterior» se desactivan.
+- El reloj se pausa mientras hay un reclamo en pantalla y vuelve a contar al cerrarlo.
+- Si se acaba la baraja, el reloj se detiene; al volver a barajear, arranca de nuevo.
 - La tele muestra la baraja en la esquina superior derecha, la carta que sale, la animación y el pozo.
 - La tele lee la rima de cada carta con la voz del navegador, si la rima está escrita.
 - En el celular, un toque marca la carta y otro la desmarca.

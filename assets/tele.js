@@ -9,6 +9,9 @@ let gente = {};
 let ronda = null;
 let apuesta = null;
 let cuentaTimer = null;
+let cartaTimer = null;
+let avanzandoCarta = false;
+let asegurandoBaraja = false;
 let RIMAS = {};
 let ultimaCartaClave = "";
 let rimaToken = 0;
@@ -219,6 +222,63 @@ function fasePermiteQR() {
   return fase === FASES.ESPERA || fase === FASES.PREPARACION;
 }
 
+function mmss(seg) {
+  const s = Math.max(0, Math.floor(Number(seg) || 0));
+  return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+}
+
+function pintarTimerCarta() {
+  const el = document.getElementById("cartaTimerTele");
+  if (!el) return;
+  const activo = !!(ronda && ronda.modoCarta === "tiempo" && estado && estado.fase === FASES.JUEGO);
+  el.hidden = !activo;
+  if (!activo) return;
+  if (ronda.anuncio && ronda.anuncio.abierto) {
+    el.textContent = "Próxima carta en pausa";
+    return;
+  }
+  const baraja = Array.isArray(ronda.baraja) ? ronda.baraja : [];
+  const indice = Number(ronda.indice) || 0;
+  const vista = ronda.vista != null ? Number(ronda.vista) : -1;
+  if (vista >= 0 && indice >= baraja.length && vista >= indice - 1) {
+    el.textContent = "Baraja agotada";
+    return;
+  }
+  const restante = Math.max(0, Math.ceil(((Number(ronda.proximaCartaEn) || 0) - Date.now()) / 1000));
+  el.textContent = "Próxima carta en " + mmss(restante);
+}
+
+function asegurarBarajaTele() {
+  if (asegurandoBaraja || !store || !estado || estado.fase !== FASES.JUEGO) return;
+  if (ronda && Array.isArray(ronda.baraja) && ronda.baraja.length === 40) return;
+  asegurandoBaraja = true;
+  asegurarBaraja(store).catch(() => {}).finally(() => { asegurandoBaraja = false; });
+}
+
+function programarTimerCarta() {
+  if (cartaTimer) {
+    clearInterval(cartaTimer);
+    cartaTimer = null;
+  }
+  pintarTimerCarta();
+  if (!ronda || ronda.modoCarta !== "tiempo" || !estado || estado.fase !== FASES.JUEGO) return;
+  const tick = () => {
+    pintarTimerCarta();
+    if (!ronda || ronda.modoCarta !== "tiempo" || !estado || estado.fase !== FASES.JUEGO) return;
+    if (ronda.anuncio && ronda.anuncio.abierto) return;
+    if (avanzandoCarta) return;
+    const baraja = Array.isArray(ronda.baraja) ? ronda.baraja : [];
+    const indice = Number(ronda.indice) || 0;
+    const vista = ronda.vista != null ? Number(ronda.vista) : -1;
+    if (vista >= 0 && indice >= baraja.length && vista >= indice - 1) return;
+    const proxima = Number(ronda.proximaCartaEn) || 0;
+    if (proxima && Date.now() < proxima) return;
+    avanzandoCarta = true;
+    avanzarPorTiempo(store).catch(() => {}).finally(() => { avanzandoCarta = false; });
+  };
+  cartaTimer = setInterval(tick, 500);
+}
+
 function programarCuenta() {
   if (cuentaTimer) {
     clearInterval(cuentaTimer);
@@ -356,6 +416,8 @@ function pintar() {
   }
 
   programarCuenta();
+  programarTimerCarta();
+  asegurarBarajaTele();
   pintarAnuncio();
 }
 
@@ -376,6 +438,12 @@ cuandoLotError(() => {
   }
   const cuenta = $("#cuentaPanel");
   if (cuenta) cuenta.hidden = true;
+  if (cartaTimer) {
+    clearInterval(cartaTimer);
+    cartaTimer = null;
+  }
+  const cartaTimerEl = $("#cartaTimerTele");
+  if (cartaTimerEl) cartaTimerEl.hidden = true;
   const carta = $("#cartaViva");
   if (carta) {
     carta.hidden = true;

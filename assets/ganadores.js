@@ -292,10 +292,14 @@ async function cerrarAnuncio(store) {
       }, { merge: true });
       t.set(refEstado, { fase: FASES.TERMINADA, terminadaEn: Date.now() }, { merge: true });
     } else {
+      const reinicio = r.modoCarta === "tiempo"
+        ? { proximaCartaEn: Date.now() + (Number(r.minutosCarta) || 0) * 60000 }
+        : {};
       t.set(refRonda, {
         pozo: res.pozoFinal,
         modos: res.modosNuevos,
-        anuncio
+        anuncio,
+        ...reinicio
       }, { merge: true });
     }
 

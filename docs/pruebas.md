@@ -26,6 +26,14 @@
 4. Si alguien sube, revisa que todos vuelvan a decidir con el monto nuevo.
 5. Si alguien no responde, usa **Pasar turno** o **Cerrar apuesta** en el mando y verifica que los que aceptaron puedan oprimir **Jugar**.
 
+## Prueba del encargado y del paso por tiempo
+
+1. **Panel**: asigna el mando a un jugador que ya entró. Revisa que el mando solo lo controle su celular y que el panel indique quién lo tiene.
+2. **Celular del encargado**: en modo manual debe ver el botón flotante «Mando». Cuando aparezca un reclamo o el ranking en la tele, debe salirle el aviso flotante y cerrarlo desde ahí.
+3. **Panel o mando**: cambia el paso de cartas a **Por tiempo**, elige 1 minuto y guarda. Revisa que la tele muestre el tiempo restante y que la siguiente carta salga sola.
+4. **Reclamo en pantalla**: confirma que el reloj se pausa y que al cerrar el mensaje vuelve a contar.
+5. **Manual**: cambia de nuevo a **Manual** y confirma que se habilitan «Siguiente» y «Anterior».
+
 ## Qué revisar
 
 - Que el celular entre con su nombre y su saldo.

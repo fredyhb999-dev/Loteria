@@ -29,6 +29,8 @@
   <section class="panel">
     <h1>Mando <em>de la noche</em></h1>
     <p class="micro">Cartas, QR y control de la partida.</p>
+    <a class="btn fantasma btn-chico volver-jugar" href="juego.html">Volver a jugar</a>
+    <p id="mandoAdminAviso" class="aviso-panel" data-tipo="error" hidden></p>
 
     <div class="mando-tabs" role="tablist">
       <button class="tab on" type="button" role="tab" aria-selected="true" data-pestana="juego">Juego</button>
@@ -50,6 +52,22 @@
         </div>
         <p class="micro" id="mandoCartaAviso"></p>
         <p class="micro">El botón de quitar anuncio se activa cuando hay un reclamo de Lotería.</p>
+      </div>
+
+      <div class="caja-qr">
+        <p class="kicker">Paso de cartas</p>
+        <h2>Cómo avanzar</h2>
+        <div class="form-fila">
+          <label class="sr-only" for="modoCartaMando">Paso de cartas</label>
+          <select id="modoCartaMando" disabled>
+            <option value="manual">Manual</option>
+            <option value="tiempo">Por tiempo</option>
+          </select>
+          <label class="sr-only" for="minutosCartaMando">Minutos por carta</label>
+          <input id="minutosCartaMando" type="number" min="1" max="5" step="1" inputmode="numeric" value="2" disabled>
+          <button id="btnGuardarModoCartaMando" class="btn oro" type="button" disabled>Guardar</button>
+        </div>
+        <p class="micro" id="notaModoCartaMando">Manual: el encargado saca cada carta.</p>
       </div>
 
       <div class="caja-qr">

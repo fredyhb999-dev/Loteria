@@ -197,6 +197,9 @@ async function nuevaRonda(store) {
     precioTabla: precio,
     porcentajes: pct,
     maxTablas: max,
+    modoCarta: r.modoCarta || "manual",
+    minutosCarta: Number(r.minutosCarta) || 0,
+    proximaCartaEn: 0,
     creada: Date.now()
   });
   batch.set(db.collection(COL.estado).doc("principal"), {
@@ -222,6 +225,7 @@ async function comenzarJuego(store) {
   const pct = (ajustes && ajustes.porcentajes) || AJUSTES_POR_DEFECTO.porcentajes;
   const max = Number((ajustes && ajustes.maxTablas) || AJUSTES_POR_DEFECTO.maxTablas);
 
+  const r = await store.getDoc(COL.ronda, "principal");
   const tabSnap = await db.collection(COL.tableros).get();
   const genteSnap = await db.collection(COL.gente).get();
   const batch = db.batch();
@@ -248,6 +252,9 @@ async function comenzarJuego(store) {
     precioTabla: precio,
     porcentajes: pct,
     maxTablas: max,
+    modoCarta: (r && r.modoCarta) || "manual",
+    minutosCarta: Number(r && r.minutosCarta) || 0,
+    proximaCartaEn: 0,
     creada: Date.now()
   });
   batch.set(db.collection(COL.estado).doc("principal"), {
@@ -256,6 +263,7 @@ async function comenzarJuego(store) {
     qrVisible: false,
     juegoTerminado: false,
     mostrarRanking: false,
+    adminId: null,
     cuentaHasta: firebase.firestore.FieldValue.delete(),
     inicioCuenta: firebase.firestore.FieldValue.delete(),
     inicioJuego: firebase.firestore.FieldValue.delete(),

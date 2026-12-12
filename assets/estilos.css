@@ -140,6 +140,7 @@ a{color:var(--oro-2)}
 .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
 
 /* ---------- enlaces ---------- */
+.volver-jugar{display:inline-flex;margin:0 0 12px}
 .links-base{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .links-base a{
   text-decoration:none;font-size:.76rem;font-weight:800;padding:7px 12px;
@@ -216,13 +217,14 @@ a{color:var(--oro-2)}
   clip:rect(0,0,0,0);white-space:nowrap;border:0;
 }
 .form-fila{display:flex;gap:8px;align-items:stretch;margin:16px 0 8px;flex-wrap:wrap}
-.form-fila input{
+.form-fila input,.form-fila select{
   flex:1 1 180px;min-width:0;border:1px solid rgba(216,168,78,.35);border-radius:999px;
   background:rgba(0,0,0,.28);color:var(--crema);padding:11px 16px;font:inherit;font-size:16px;
 }
+.form-fila select{color-scheme:dark}
 .form-fila input::placeholder{color:rgba(246,236,217,.42)}
-.form-fila input:focus{outline:none;border-color:var(--oro);box-shadow:0 0 0 3px rgba(216,168,78,.15)}
-.form-fila input:disabled,.form-fila button:disabled{opacity:.45}
+.form-fila input:focus,.form-fila select:focus{outline:none;border-color:var(--oro);box-shadow:0 0 0 3px rgba(216,168,78,.15)}
+.form-fila input:disabled,.form-fila select:disabled,.form-fila button:disabled{opacity:.45}
 .aviso-panel{
   margin:8px 0;padding:10px 12px;border-radius:10px;font-size:.78rem;
   background:rgba(216,168,78,.12);border:1px solid rgba(216,168,78,.3);color:var(--oro-2);
@@ -319,6 +321,7 @@ a{color:var(--oro-2)}
   .cuenta-panel{left:14px;right:14px;bottom:78px;transform:none;max-width:none}
   .cuenta-row img{width:clamp(64px,12vh,110px)}
   .cuenta-row b{font-size:clamp(3rem,12vh,6rem)}
+  .carta-timer-tele{left:14px;top:60px;font-size:.72rem;padding:7px 11px}
 }
 @media (max-width:520px){
   .grid-control{grid-template-columns:1fr}
@@ -391,6 +394,28 @@ a{color:var(--oro-2)}
   text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.4);
 }
 .fuera-tele{color:#ffb4a8}
+.carta-timer-tele{
+  position:fixed;left:clamp(16px,3vw,42px);top:clamp(64px,9vh,110px);z-index:7;
+  padding:8px 14px;border-radius:999px;
+  background:rgba(6,22,29,.92);border:1px solid rgba(216,168,78,.45);
+  color:var(--oro-2);font-size:clamp(.75rem,1.2vw,1rem);font-weight:800;
+  box-shadow:0 12px 30px rgba(0,0,0,.4);
+}
+.btn-flotante{
+  position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:35;
+  padding:14px 9px;font-size:.7rem;letter-spacing:.06em;
+  border-radius:12px 0 0 12px;writing-mode:vertical-rl;text-orientation:mixed;
+  box-shadow:-6px 10px 24px rgba(0,0,0,.4);
+}
+.btn-flotante:hover{transform:translateY(-50%)}
+.aviso-mando{
+  position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:70;
+  display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
+  max-width:min(94vw,520px);padding:10px 14px;border-radius:14px;
+  background:rgba(7,27,36,.96);border:1px solid rgba(216,168,78,.55);
+  box-shadow:0 16px 36px rgba(0,0,0,.5);backdrop-filter:blur(8px);
+  color:var(--crema);font-size:.82rem;font-weight:700;
+}
 .cuenta-panel{
   position:fixed;left:69.05%;bottom:clamp(62px,9vh,94px);transform:translateX(-50%);
   z-index:50;display:flex;flex-direction:column;align-items:center;gap:6px;
