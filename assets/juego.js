@@ -540,7 +540,9 @@ function pintar() {
 
   const zoomPrevio = document.querySelector(".zoom-marco");
   const scrollPrevio = zoomPrevio ? { left: zoomPrevio.scrollLeft, top: zoomPrevio.scrollTop } : null;
-  const conTableros = fase !== FASES.JUEGO || g.fuera;
+  const conTableros =
+    (fase === FASES.ESPERA || fase === FASES.PREPARACION || fase === FASES.CUENTA || g.fuera) &&
+    fase !== FASES.TERMINADA && fase !== FASES.GANADOR;
   app.innerHTML = cabecera + vista + (conTableros ? tablerosSeccion : "") + `
     <p class="pie"><a href="index.html" data-accion="cambiar">No soy yo</a></p>`;
   if (scrollPrevio) {
