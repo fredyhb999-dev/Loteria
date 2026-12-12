@@ -52,7 +52,7 @@
 - Cuando todos los jugadores conectados con tabla están listos, se avisa y empieza una cuenta regresiva de 5 segundos en un recuadro sobre el fondo, con el reloj a la izquierda y el número a la derecha.
 - El panel asigna el mando a un solo jugador que ya entró. Mientras lo tenga, solo su celular controla el mando; el organizador puede cambiarlo o quitarlo.
 - El encargado recibe un aviso flotante cuando hay un mensaje en la tele (reclamo o ranking) y puede cerrarlo desde su celular.
-- En modo manual, el encargado tiene un botón flotante «Mando» en su celular. El mando y el panel tienen un enlace para volver a jugar.
+- El encargado tiene un botón flotante «Mando» en su celular desde que se le asigna, en cualquier fase y modo, para preparar todo antes de empezar. El mando y el panel tienen un enlace para volver a jugar.
 
 ## 6. El juego
 

@@ -643,8 +643,7 @@ function pintar() {
   const btnMando = document.getElementById("btnMandoFlotante");
   if (btnMando) {
     const esAdmin = !!(estado && estado.adminId && estado.adminId === yo);
-    const manual = !(ronda && ronda.modoCarta === "tiempo");
-    btnMando.hidden = !(esAdmin && manual && fase === FASES.JUEGO);
+    btnMando.hidden = !esAdmin;
   }
   actualizarAvisoMando();
 
