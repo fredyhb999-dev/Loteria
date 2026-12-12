@@ -434,6 +434,10 @@ function pintar() {
     return;
   }
 
+  if (!g.entro) {
+    store.setGente(yo, { entro: true, entradoEn: Date.now() }).catch(() => {});
+  }
+
   const rn = rondaN();
   const fase = estado.fase || FASES.ESPERA;
   const enPrep = fase === FASES.ESPERA || fase === FASES.PREPARACION;

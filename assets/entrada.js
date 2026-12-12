@@ -43,7 +43,12 @@ function pintar() {
       </div>`;
 
     const entrar = document.getElementById("btnEntrar");
-    if (entrar) entrar.addEventListener("click", () => { location.href = urlJuego(); });
+    if (entrar) entrar.addEventListener("click", async () => {
+      try {
+        await store.setGente(yo, { entro: true, entradoEn: Date.now() });
+      } catch (e) {}
+      location.href = urlJuego();
+    });
 
     const cambiar = document.getElementById("btnCambiar");
     if (cambiar) cambiar.addEventListener("click", () => {
