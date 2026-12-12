@@ -682,7 +682,7 @@ async function avanzarCuenta(store) {
   if (Date.now() < (Number(estado.cuentaHasta) || 0)) return false;
   const res = await store.txDoc(COL.estado, "principal", (actual) => {
     if (actual.fase !== FASES.CUENTA) return null;
-    return { fase: FASES.JUEGO, inicioJuego: Date.now() };
+    return { fase: FASES.JUEGO, inicioJuego: Date.now(), vitrina: VITRINA_APAGADA };
   }, true);
   return !!res;
 }
@@ -746,6 +746,34 @@ async function anteriorCarta(store) {
     if (vista <= 0) return null;
     return { vista: vista - 1, cartaEn: Date.now(), proximaCartaEn: 0 };
   });
+}
+
+/* ---------- vitrina ---------- */
+
+const VITRINA_APAGADA = { orden: [], pos: -1, cartaEn: 0, cerrada: false };
+
+async function iniciarVitrina(store) {
+  return store.txDoc(COL.estado, "principal", () => ({
+    vitrina: { orden: barajar(CARTAS.map((c) => c.n)), pos: 0, cartaEn: Date.now(), cerrada: false }
+  }), true);
+}
+
+async function moverVitrina(store, paso) {
+  return store.txDoc(COL.estado, "principal", (actual) => {
+    const v = actual.vitrina;
+    if (!v || !Array.isArray(v.orden) || Number(v.pos) < 0) return null;
+    const pos = Number(v.pos) + Number(paso);
+    if (pos < 0 || pos >= v.orden.length) return null;
+    return { vitrina: { ...v, pos, cartaEn: Date.now() } };
+  }, true);
+}
+
+function avanzarVitrina(store) {
+  return moverVitrina(store, 1);
+}
+
+async function cerrarVitrina(store) {
+  return store.setEstado({ vitrina: { ...VITRINA_APAGADA, cerrada: true } });
 }
 
 async function volverABarajear(store) {

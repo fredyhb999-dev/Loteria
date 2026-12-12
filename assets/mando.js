@@ -14,12 +14,26 @@ let genteListo = false;
 let yo = localStorage.getItem("lot_yo") || null;
 let cartaTimer = null;
 let avanzandoCarta = false;
+let cambiandoVitrina = false;
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
 function rondaN() {
   return Number(ronda && ronda.n) || 1;
+}
+
+function faseDeVitrina() {
+  const fase = (estado && estado.fase) || "";
+  return fase === FASES.ESPERA || fase === FASES.PREPARACION || fase === FASES.TERMINADA;
+}
+
+function vitrinaDeMando() {
+  const v = estado && estado.vitrina;
+  if (!v || !Array.isArray(v.orden)) return null;
+  const pos = Number(v.pos);
+  if (pos < 0 || pos >= v.orden.length) return null;
+  return v;
 }
 
 function soyAdmin() {
@@ -75,6 +89,10 @@ async function siguiente() {
   const aviso = $("#mandoCartaAviso");
   if (aviso) aviso.textContent = "";
   try {
+    if (faseDeVitrina() && vitrinaDeMando()) {
+      await moverVitrina(store, 1);
+      return;
+    }
     await asegurarBaraja(store);
     await siguienteCarta(store);
   } catch (e) {
@@ -87,9 +105,28 @@ async function anterior() {
   const aviso = $("#mandoCartaAviso");
   if (aviso) aviso.textContent = "";
   try {
+    if (faseDeVitrina() && vitrinaDeMando()) {
+      await moverVitrina(store, -1);
+      return;
+    }
     await anteriorCarta(store);
   } catch (e) {
     if (aviso) aviso.textContent = "No se pudo: " + (e.message || "revisa la conexión.");
+  }
+}
+
+async function alternarVitrinaMando() {
+  if (cambiandoVitrina) return;
+  cambiandoVitrina = true;
+  const aviso = $("#mandoCartaAviso");
+  if (aviso) aviso.textContent = "";
+  try {
+    if (vitrinaDeMando()) await cerrarVitrina(store);
+    else await iniciarVitrina(store);
+  } catch (e) {
+    if (aviso) aviso.textContent = "No se pudo: " + (e.message || "revisa la conexión.");
+  } finally {
+    cambiandoVitrina = false;
   }
 }
 
@@ -339,26 +376,51 @@ function pintar() {
   const baraja = ronda && Array.isArray(ronda.baraja) ? ronda.baraja : [];
   const vista = ronda ? Number(ronda.vista) : -1;
   const indice = Number(ronda && ronda.indice) || 0;
-  const carta = vista >= 0 && vista < baraja.length ? baraja[vista] : null;
   const enJuego = estado && estado.fase === FASES.JUEGO;
   const modoTiempo = !!(ronda && ronda.modoCarta === "tiempo");
+  const vt = faseDeVitrina() ? vitrinaDeMando() : null;
+  const carta = vt
+    ? vt.orden[Number(vt.pos)]
+    : (vista >= 0 && vista < baraja.length ? baraja[vista] : null);
 
   const titulo = $("#mandoCartaTitulo");
-  if (titulo) titulo.textContent = carta != null ? `Carta ${vista + 1} de ${baraja.length}` : "Sin carta";
+  if (titulo) {
+    titulo.textContent = carta != null
+      ? (vt ? `Carta ${Number(vt.pos) + 1} de ${vt.orden.length}` : `Carta ${vista + 1} de ${baraja.length}`)
+      : "Sin carta";
+  }
   const img = $("#mandoCartaImg");
   if (img) img.src = carta != null ? archivoCarta(carta) : "assets/reverso.jpg";
   const info = $("#mandoCartaInfo");
   if (info) {
-    info.textContent = ronda
-      ? `Ciclo ${Number(ronda.ciclo) || 1} · ${indice}/${baraja.length || 40} cartas`
-      : "La baraja se prepara al empezar la ronda.";
+    info.textContent = vt
+      ? `Vitrina · ${Number(vt.pos) + 1}/${vt.orden.length} cartas`
+      : ronda
+        ? `Ciclo ${Number(ronda.ciclo) || 1} · ${indice}/${baraja.length || 40} cartas`
+        : "La baraja se prepara al empezar la ronda.";
   }
   const anuncio = ronda && ronda.anuncio;
   const abierto = !!(anuncio && anuncio.abierto);
   const btnAnterior = $("#btnAnterior");
-  if (btnAnterior) btnAnterior.disabled = !enJuego || abierto || modoTiempo || vista <= 0;
+  if (btnAnterior) {
+    btnAnterior.disabled = vt
+      ? (modoTiempo || Number(vt.pos) <= 0)
+      : (!enJuego || abierto || modoTiempo || vista <= 0);
+  }
   const btnSiguiente = $("#btnSiguiente");
-  if (btnSiguiente) btnSiguiente.disabled = !enJuego || abierto || modoTiempo || (baraja.length > 0 && indice >= baraja.length && vista >= indice - 1);
+  if (btnSiguiente) {
+    btnSiguiente.disabled = vt
+      ? (modoTiempo || Number(vt.pos) >= vt.orden.length - 1)
+      : (!enJuego || abierto || modoTiempo || (baraja.length > 0 && indice >= baraja.length && vista >= indice - 1));
+  }
+  const btnVitrina = $("#btnVitrina");
+  if (btnVitrina) {
+    const fase = (estado && estado.fase) || "";
+    const permitida = fase === FASES.ESPERA || fase === FASES.PREPARACION || fase === FASES.TERMINADA;
+    btnVitrina.disabled = !store || !estado || (!vt && !permitida);
+    btnVitrina.textContent = vt ? "Quitar cartas" : "Mostrar cartas";
+    btnVitrina.classList.toggle("oro", !vt);
+  }
   const btnBarajear = $("#btnBarajear");
   if (btnBarajear) btnBarajear.disabled = !enJuego || abierto || !baraja.length || indice < baraja.length;
   const btnQuitar = $("#btnQuitarAnuncio");
@@ -508,6 +570,8 @@ cuandoLotListo((detalle) => {
   if (btnBarajear) btnBarajear.addEventListener("click", barajear);
   const btnQuitar = $("#btnQuitarAnuncio");
   if (btnQuitar) btnQuitar.addEventListener("click", quitarAnuncio);
+  const btnVitrina = $("#btnVitrina");
+  if (btnVitrina) btnVitrina.addEventListener("click", alternarVitrinaMando);
   const btnModo = $("#btnGuardarModoCartaMando");
   if (btnModo) btnModo.addEventListener("click", guardarModoMando);
   const modoSel = $("#modoCartaMando");

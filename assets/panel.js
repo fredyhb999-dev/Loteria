@@ -12,6 +12,7 @@ let apuesta = null;
 let listo = false;
 let ajustesCargados = false;
 let verificando = false;
+let cambiandoVitrina = false;
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -151,6 +152,43 @@ function pintarModo() {
       ? `${texto} Se guardará para la próxima partida.`
       : texto;
   }
+}
+
+function pintarVitrina() {
+  const v = estado && estado.vitrina;
+  const activa = !!(v && Array.isArray(v.orden) && Number(v.pos) >= 0);
+  const pos = activa ? Number(v.pos) : -1;
+  const total = activa ? v.orden.length : 0;
+  const manual = !(ronda && ronda.modoCarta === "tiempo");
+  const fase = (estado && estado.fase) || "";
+  const permitida = !estado || fase === FASES.ESPERA || fase === FASES.PREPARACION || fase === FASES.TERMINADA;
+
+  const btn = $("#btnVitrina");
+  if (btn) {
+    btn.disabled = !listo || (!activa && !permitida);
+    btn.textContent = activa ? "Quitar cartas" : "Mostrar cartas";
+    btn.classList.toggle("oro", !activa);
+  }
+
+  const ant = $("#btnVitrinaAnterior");
+  const sig = $("#btnVitrinaSiguiente");
+  if (ant) ant.disabled = !listo || !activa || !manual || pos <= 0;
+  if (sig) sig.disabled = !listo || !activa || !manual || pos >= total - 1;
+
+  const nota = $("#notaVitrina");
+  if (!nota) return;
+  if (!activa) {
+    nota.textContent = permitida
+      ? "Sin partida, la tele puede mostrar las cartas y decir la rima."
+      : "La vitrina se apaga mientras hay una partida activa.";
+    return;
+  }
+  const n = Number(v.orden[pos]);
+  const minutos = Number(ronda && ronda.minutosCarta) || 2;
+  const modo = manual
+    ? "Manual"
+    : `Automático cada ${minutos} minuto${minutos === 1 ? "" : "s"}`;
+  nota.textContent = `Carta ${pos + 1} de ${total} (${String(n).padStart(2, "0")}) · ${modo}.`;
 }
 
 function pintarRimasVoz() {
@@ -407,6 +445,7 @@ function pintar() {
 
   pintarAdmin();
   pintarModo();
+  pintarVitrina();
   pintarRimasVoz();
   quizasIniciar();
 }
@@ -537,6 +576,34 @@ async function guardarModoPanel() {
   }
 }
 
+async function alternarVitrina() {
+  if (cambiandoVitrina) return;
+  cambiandoVitrina = true;
+  const v = estado && estado.vitrina;
+  const activa = !!(v && Array.isArray(v.orden) && Number(v.pos) >= 0);
+  try {
+    if (activa) {
+      await cerrarVitrina(store);
+      avisoAjustes("La tele dejó de mostrar las cartas.", "ok");
+    } else {
+      await iniciarVitrina(store);
+      avisoAjustes("La tele muestra las cartas. Activa el sonido para oír la rima.", "ok");
+    }
+  } catch (e) {
+    avisoAjustes(e.message || "No se pudo cambiar la vitrina.", "error");
+  } finally {
+    cambiandoVitrina = false;
+  }
+}
+
+async function moverVitrinaPanel(paso) {
+  try {
+    await moverVitrina(store, paso);
+  } catch (e) {
+    avisoAjustes(e.message || "No se pudo mover la carta.", "error");
+  }
+}
+
 async function guardarRimasVoz() {
   const version = Number($("#rimasVersion").value);
   const voz = $("#vozTele").value;
@@ -664,6 +731,22 @@ function enlazar() {
   if (btnModo && !btnModo.dataset.listo) {
     btnModo.dataset.listo = "1";
     btnModo.addEventListener("click", guardarModoPanel);
+  }
+
+  const bv = $("#btnVitrina");
+  if (bv && !bv.dataset.listo) {
+    bv.dataset.listo = "1";
+    bv.addEventListener("click", alternarVitrina);
+  }
+  const bva = $("#btnVitrinaAnterior");
+  if (bva && !bva.dataset.listo) {
+    bva.dataset.listo = "1";
+    bva.addEventListener("click", () => moverVitrinaPanel(-1));
+  }
+  const bvs = $("#btnVitrinaSiguiente");
+  if (bvs && !bvs.dataset.listo) {
+    bvs.dataset.listo = "1";
+    bvs.addEventListener("click", () => moverVitrinaPanel(1));
   }
 
   const rv = $("#btnGuardarRimasVoz");

@@ -43,6 +43,8 @@ tele cambia sola, sin recargar.
 
 La tele lee la rima después de voltear la carta. Antes hay que oprimir **Activar sonido** una vez.
 
+Sin partida activa, el panel o el mando pueden mostrar las cartas en la tele para revisar cómo suenan sus rimas. Es la vitrina; se apaga al empezar la partida.
+
 - Si el mando pasa a otra carta, la rima anterior se corta.
 - Si hay un ganador, primero va la fanfarria.
 

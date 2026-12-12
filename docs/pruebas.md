@@ -42,6 +42,14 @@
 4. **Panel**: cambia a versión 1, guarda y saca la misma carta: debe decir el verso de la versión 1.
 5. **Panel**: regresa a versión 2 y voz femenina.
 
+## Prueba de la vitrina
+
+1. **Panel**: sin partida activa, en «Cartas en la tele» oprime **Mostrar cartas**.
+2. **Tele**: debe aparecer una carta y, con el sonido activado, decir su rima.
+3. **Panel**: con el paso en manual, usa **Anterior** y **Siguiente**; con el paso por tiempo, deja que avance sola.
+4. **Mando**: en «Juego», prueba **Mostrar cartas**, **Quitar cartas** y los mismos botones.
+5. **Panel**: al comenzar una partida, la vitrina se apaga y la baraja se barajea como siempre.
+
 ## Prueba de sacar y ajustar
 
 1. **Sacar jugador**: en el panel o el mando debe aparecer la lista de los que están dentro. Cancelar no cambia nada; confirmar lo saca.

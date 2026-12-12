@@ -11,6 +11,8 @@ let apuesta = null;
 let cuentaTimer = null;
 let cartaTimer = null;
 let avanzandoCarta = false;
+let vitrinaTimer = null;
+let avanzandoVitrina = false;
 let asegurandoBaraja = false;
 let RIMAS = { 1: {}, 2: {} };
 let rimasVersion = 2;
@@ -276,6 +278,23 @@ function fasePermiteQR() {
   return fase === FASES.ESPERA || fase === FASES.PREPARACION;
 }
 
+function faseDeVitrina() {
+  const fase = (estado && estado.fase) || "";
+  return fase === FASES.ESPERA || fase === FASES.PREPARACION || fase === FASES.TERMINADA;
+}
+
+function vitrinaActual() {
+  const v = estado && estado.vitrina;
+  if (!v || !Array.isArray(v.orden)) return null;
+  const pos = Number(v.pos);
+  if (pos < 0 || pos >= v.orden.length) return null;
+  return v;
+}
+
+function vitrinaEnPantalla() {
+  return !!(faseDeVitrina() && vitrinaActual());
+}
+
 function mmss(seg) {
   const s = Math.max(0, Math.floor(Number(seg) || 0));
   return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
@@ -284,6 +303,7 @@ function mmss(seg) {
 function pintarTimerCarta() {
   const el = document.getElementById("cartaTimerTele");
   if (!el) return;
+  if (vitrinaEnPantalla()) return;
   const activo = !!(ronda && ronda.modoCarta === "tiempo" && estado && estado.fase === FASES.JUEGO);
   el.hidden = !activo;
   if (!activo) return;
@@ -331,6 +351,48 @@ function programarTimerCarta() {
     avanzarPorTiempo(store).catch(() => {}).finally(() => { avanzandoCarta = false; });
   };
   cartaTimer = setInterval(tick, 500);
+}
+
+function pintarTimerVitrina() {
+  const el = document.getElementById("cartaTimerTele");
+  if (!el) return;
+  if (!vitrinaEnPantalla()) return;
+  const modoTiempo = !!(ronda && ronda.modoCarta === "tiempo");
+  el.hidden = !modoTiempo;
+  if (!modoTiempo) return;
+  const v = vitrinaActual();
+  if (Number(v.pos) >= v.orden.length - 1) {
+    el.textContent = "Fin de las cartas";
+    return;
+  }
+  const minutos = Number(ronda && ronda.minutosCarta) || 0;
+  if (minutos <= 0) {
+    el.hidden = true;
+    return;
+  }
+  const restante = Math.max(0, Math.ceil((Number(v.cartaEn || 0) + minutos * 60000 - Date.now()) / 1000));
+  el.textContent = "Próxima carta en " + mmss(restante);
+}
+
+function programarTimerVitrina() {
+  if (vitrinaTimer) {
+    clearInterval(vitrinaTimer);
+    vitrinaTimer = null;
+  }
+  pintarTimerVitrina();
+  if (!vitrinaEnPantalla() || !ronda || ronda.modoCarta !== "tiempo") return;
+  const minutos = Number(ronda.minutosCarta) || 0;
+  if (minutos <= 0) return;
+  const tick = () => {
+    pintarTimerVitrina();
+    if (avanzandoVitrina || !vitrinaEnPantalla()) return;
+    const v = vitrinaActual();
+    if (!v || Number(v.pos) >= v.orden.length - 1) return;
+    if (Date.now() < Number(v.cartaEn || 0) + minutos * 60000) return;
+    avanzandoVitrina = true;
+    avanzarVitrina(store).catch(() => {}).finally(() => { avanzandoVitrina = false; });
+  };
+  vitrinaTimer = setInterval(tick, 500);
 }
 
 function programarCuenta() {
@@ -397,7 +459,7 @@ function pintar() {
 
   const rankingEl = document.getElementById("rankingTele");
   if (rankingEl) {
-    const visible = !!(estado && estado.mostrarRanking);
+    const visible = !!(estado && estado.mostrarRanking) && !vitrinaEnPantalla();
     rankingEl.hidden = !visible;
     if (visible) {
       const det = document.getElementById("rankingTeleDetalle");
@@ -449,10 +511,19 @@ function pintar() {
 
   const cartaViva = $("#cartaViva");
   if (cartaViva) {
-    const baraja = ronda && Array.isArray(ronda.baraja) ? ronda.baraja : [];
-    const vista = ronda ? Number(ronda.vista) : -1;
-    const carta = vista >= 0 && vista < baraja.length ? baraja[vista] : null;
-    const clave = carta != null ? `${vista}:${ronda.cartaEn || 0}:${carta}` : "";
+    const vt = faseDeVitrina() ? vitrinaActual() : null;
+    const cerrada = !!(faseDeVitrina() && estado && estado.vitrina && estado.vitrina.cerrada && !vt);
+    let carta = null;
+    let clave = "";
+    if (vt) {
+      carta = vt.orden[Number(vt.pos)];
+      clave = `v:${vt.pos}:${vt.cartaEn || 0}:${carta}`;
+    } else if (!cerrada) {
+      const baraja = ronda && Array.isArray(ronda.baraja) ? ronda.baraja : [];
+      const vista = ronda ? Number(ronda.vista) : -1;
+      carta = vista >= 0 && vista < baraja.length ? baraja[vista] : null;
+      clave = carta != null ? `${vista}:${ronda.cartaEn || 0}:${carta}` : "";
+    }
     if (clave !== ultimaCartaClave) {
       ultimaCartaClave = clave;
       if (carta == null) {
@@ -471,6 +542,7 @@ function pintar() {
 
   programarCuenta();
   programarTimerCarta();
+  programarTimerVitrina();
   asegurarBarajaTele();
   pintarAnuncio();
 }
@@ -497,6 +569,10 @@ cuandoLotError(() => {
   if (cartaTimer) {
     clearInterval(cartaTimer);
     cartaTimer = null;
+  }
+  if (vitrinaTimer) {
+    clearInterval(vitrinaTimer);
+    vitrinaTimer = null;
   }
   const cartaTimerEl = $("#cartaTimerTele");
   if (cartaTimerEl) cartaTimerEl.hidden = true;
