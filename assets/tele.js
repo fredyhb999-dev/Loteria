@@ -273,11 +273,6 @@ function qrSvg(texto) {
   }
 }
 
-function fasePermiteQR() {
-  const fase = (estado && estado.fase) || FASES.ESPERA;
-  return fase === FASES.ESPERA || fase === FASES.PREPARACION;
-}
-
 function faseDeVitrina() {
   const fase = (estado && estado.fase) || "";
   return fase === FASES.ESPERA || fase === FASES.PREPARACION || fase === FASES.TERMINADA;
@@ -474,7 +469,7 @@ function pintar() {
 
   const panel = $("#qrPanel");
   if (panel) {
-    const visible = !!(estado && estado.qrVisible) && fasePermiteQR();
+    const visible = !!(estado && estado.qrVisible);
     panel.hidden = !visible;
     if (!visible) {
       panel.innerHTML = "";

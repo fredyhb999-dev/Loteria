@@ -53,11 +53,6 @@ function urlEntrada() {
   return new URL("index.html", location.href).href;
 }
 
-function fasePermiteQR() {
-  const fase = (estado && estado.fase) || FASES.ESPERA;
-  return fase === FASES.ESPERA || fase === FASES.PREPARACION;
-}
-
 function apuestaDeRonda() {
   return apuesta && Number(apuesta.ronda) === rondaN() ? apuesta : null;
 }
@@ -314,17 +309,14 @@ function pintar() {
   const nota = $("#qrNota");
   if (btnQR) {
     const visible = !!(estado && estado.qrVisible);
-    const permite = fasePermiteQR();
-    btnQR.disabled = !permite;
+    btnQR.disabled = !store || !estado;
     btnQR.textContent = visible ? "Quitar QR de la tele" : "Mostrar QR en la tele";
     btnQR.classList.toggle("oro", !visible);
     btnQR.classList.toggle("fantasma", visible);
     if (nota) {
-      nota.textContent = !permite
-        ? "El QR se desactiva cuando empieza la ronda."
-        : visible
-          ? "El QR está visible en la tele."
-          : "El QR está oculto.";
+      nota.textContent = visible
+        ? "El QR está visible en la tele."
+        : "El QR está oculto. Puedes mostrarlo cuando quieras.";
     }
   }
 
@@ -470,7 +462,7 @@ function pintar() {
 }
 
 async function alternarQR() {
-  if (!store || !fasePermiteQR()) return;
+  if (!store || !estado) return;
   const visible = !!(estado && estado.qrVisible);
   const btn = $("#btnQR");
   if (btn) btn.disabled = true;

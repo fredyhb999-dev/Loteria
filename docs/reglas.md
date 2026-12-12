@@ -113,7 +113,7 @@ Cada tabla tiene su botón «Lotería». Al oprimirlo, la app verifica el modo c
 ## 10. Panel y mando
 
 - El mando tiene dos pestañas: **Juego** y **Control**.
-- **Juego**: mostrar u ocultar el QR, carta siguiente, carta anterior, quitar anuncio y volver a barajear.
+- **Juego**: mostrar u ocultar el QR en cualquier momento (también con la partida en curso), carta siguiente, carta anterior, quitar anuncio y volver a barajear.
 - **Control**: sacar jugador, ajustar SnowCoins, terminar ronda, nueva ronda, terminar juego, comenzar juego y ranking.
 - El panel de la computadora tiene las mismas acciones de control y sirve de respaldo.
 - Las acciones delicadas piden confirmación. «Comenzar juego» pide doble confirmación.

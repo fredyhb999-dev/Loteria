@@ -61,4 +61,4 @@
 - Que la tele muestre la carta y la rima, si ya la escribiste.
 - Que el marcado y el zoom respondan bien al tacto.
 - Que la fanfarria y la voz suenen por la salida correcta de la laptop.
-- Que el QR desaparezca al empezar la ronda.
+- Que el QR se pueda mostrar y quitar cuando quieras, también con la partida en curso.
