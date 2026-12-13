@@ -22,6 +22,12 @@ let avanzandoCartaJuego = false;
 const ui = { monto: "", subida: "", ocupado: false, error: "" };
 let preparandoLocal = false;
 
+let autoMarca = localStorage.getItem("lot_auto_marca") === "1";
+let autoOcupado = false;
+let autoPendiente = false;
+let toquesNombre = 0;
+let toquesNombreTimer = null;
+
 let tableroIdx = 0;
 let zoomNivel = 0;
 const ZOOM_PCT = [100, 150, 225, 325];
@@ -209,6 +215,121 @@ async function toggleMarca(celda) {
     ui.error = e.message || "No se pudo marcar la carta.";
     pintar();
   }
+}
+
+function esFredy() {
+  const g = gente && gente[yo];
+  return !!g && String(g.nombre || "").trim().toLowerCase() === "fredy";
+}
+
+function tocarNombre() {
+  if (!esFredy()) return;
+  toquesNombre += 1;
+  clearTimeout(toquesNombreTimer);
+  toquesNombreTimer = setTimeout(() => { toquesNombre = 0; }, 2000);
+  if (toquesNombre >= 5) {
+    toquesNombre = 0;
+    clearTimeout(toquesNombreTimer);
+    alternarAutoMarca();
+  }
+}
+
+function alternarAutoMarca() {
+  autoMarca = !autoMarca;
+  localStorage.setItem("lot_auto_marca", autoMarca ? "1" : "0");
+  avisoJuego(autoMarca ? "Activado" : "Desactivado");
+  if (autoMarca) autoIntentar();
+}
+
+function tablasEfectivas() {
+  const cantadas = new Set((Array.isArray(ronda && ronda.cantadas) ? ronda.cantadas : []).map(Number));
+  return tablerosDe(yo, rondaN(), tableros).map((t) => {
+    const celdas = Array.isArray(t.celdas) ? t.celdas : [];
+    const marcas = Array.isArray(t.marcas) ? t.marcas.slice() : Array(celdas.length).fill(false);
+    for (let i = 0; i < celdas.length; i++) {
+      if (cantadas.has(Number(celdas[i]))) marcas[i] = true;
+    }
+    return { ...t, marcas };
+  });
+}
+
+async function autoMarcarTablas() {
+  if (!store || !ronda) return;
+  const lista = tablerosDe(yo, rondaN(), tableros);
+  if (!lista.length) return;
+  const db = store.db;
+  const refRonda = db.collection(COL.ronda).doc("principal");
+  const refs = lista.map((t) => db.collection(COL.tableros).doc(t.id));
+  await db.runTransaction(async (tx) => {
+    const rSnap = await tx.get(refRonda);
+    const snaps = await Promise.all(refs.map((r) => tx.get(r)));
+    if (!rSnap.exists) return;
+    const r = rSnap.data();
+    const cantadas = new Set((Array.isArray(r.cantadas) ? r.cantadas : []).map(Number));
+    snaps.forEach((snap, i) => {
+      if (!snap.exists) return;
+      const b = snap.data();
+      if (Number(b.ronda) !== Number(r.n)) return;
+      const celdas = Array.isArray(b.celdas) ? b.celdas : [];
+      const marcas = Array.isArray(b.marcas) ? b.marcas.slice() : Array(celdas.length).fill(false);
+      let cambio = false;
+      for (let j = 0; j < celdas.length; j++) {
+        if (!marcas[j] && cantadas.has(Number(celdas[j]))) {
+          marcas[j] = true;
+          cambio = true;
+        }
+      }
+      if (cambio) tx.set(refs[i], { marcas }, { merge: true });
+    });
+  });
+}
+
+async function autoReclamar() {
+  if (!ronda || !estado || estado.fase !== FASES.JUEGO || ronda.terminada) return;
+  const lista = tablasEfectivas();
+  if (!lista.length) return;
+  const anuncio = ronda.anuncio;
+  const abierto = !!(anuncio && anuncio.abierto);
+  const modosGanados = ronda.modos || {};
+  let primero = null;
+  for (const t of lista) {
+    const previo = abierto ? (anuncio.reclamos || []).find((x) => x.boardId === t.id) : null;
+    if (previo && previo.absoluto) continue;
+    const analisis = analizarTablero(t, ronda.cantadas);
+    if (abierto && anuncio.absoluto && !analisis.absoluto) continue;
+    const yaReclamados = previo ? (previo.modos || []) : [];
+    const disponibles = analisis.modos.filter((m) => !modosGanados[m] && !yaReclamados.includes(m));
+    if (!analisis.absoluto && !disponibles.length) continue;
+    try {
+      const res = await reclamarLoteria(store, { guestId: yo, boardId: t.id });
+      if (res && res.claim && !primero) primero = res.claim;
+    } catch (e) {
+      /* Si el reclamo no procede, se reintenta con la siguiente carta. */
+    }
+  }
+  if (primero) mostrarReclamo(primero);
+}
+
+function autoIntentar() {
+  if (!autoMarca || !esFredy() || !store || !ronda || !estado) return;
+  if (estado.fase !== FASES.JUEGO || ronda.terminada) return;
+  if (autoOcupado) {
+    autoPendiente = true;
+    return;
+  }
+  autoOcupado = true;
+  autoPendiente = false;
+  (async () => {
+    try {
+      await autoMarcarTablas();
+      await autoReclamar();
+    } catch (e) {
+      /* El automático no interrumpe la partida si algo falla. */
+    } finally {
+      autoOcupado = false;
+      if (autoPendiente) autoIntentar();
+    }
+  })();
 }
 
 function abrirCartaCompleta(src) {
@@ -623,7 +744,7 @@ function pintar() {
 
   const cabecera = `
     <section class="panel prep-cab">
-      <h1>Hola, <em>${esc(g.nombre)}</em></h1>
+      <h1>Hola, ${esFredy() ? `<em class="nombre-secreto" data-accion="auto-marca">${esc(g.nombre)}</em>` : `<em>${esc(g.nombre)}</em>`}</h1>
       <p class="micro">${esc(textoFase(fase, g))}</p>
       <div class="fichas">
         <div class="ficha"><span>Saldo</span><b>${fmtNum(saldo)} SC</b></div>
@@ -735,6 +856,10 @@ app.addEventListener("click", (e) => {
     location.href = "index.html";
     return;
   }
+  if (a === "auto-marca") {
+    tocarNombre();
+    return;
+  }
   if (el.disabled) return;
   if (a === "comprar") comprar();
   else if (a === "no-juego") pedirNoJuego();
@@ -838,9 +963,9 @@ cuandoLotListo((detalle) => {
     return;
   }
   store.gente((g) => { gente = g || {}; genteListo = true; pintar(); });
-  store.tableros((t) => { tableros = t || {}; tablerosListo = true; pintar(); });
-  store.ronda((r) => { ronda = r; rondaListo = true; pintar(); });
-  store.estado((e) => { estado = e; pintar(); });
+  store.tableros((t) => { tableros = t || {}; tablerosListo = true; pintar(); autoIntentar(); });
+  store.ronda((r) => { ronda = r; rondaListo = true; pintar(); autoIntentar(); });
+  store.estado((e) => { estado = e; pintar(); autoIntentar(); });
   store.apuestas((a) => { apuesta = a; preparandoLocal = false; pintar(); });
 
   if (cartaTimerJuego) clearInterval(cartaTimerJuego);

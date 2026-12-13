@@ -111,14 +111,8 @@ async function reclamarLoteria(store, { guestId, boardId }) {
     }
 
     const anuncio = r.anuncio || null;
-    if (anuncio && anuncio.abierto && Number(anuncio.carta) !== Number(carta)) {
-      throw new Error("Hay un anuncio pendiente de otra carta.");
-    }
     if (anuncio && anuncio.abierto && anuncio.absoluto && !analisis.absoluto) {
       throw new Error("El ganador absoluto se impuso en esta carta.");
-    }
-    if (anuncio && anuncio.abierto && (anuncio.reclamos || []).some((x) => x.boardId === boardId)) {
-      throw new Error("Ya reclamaste con esta tabla.");
     }
 
     const claim = {
@@ -143,11 +137,32 @@ async function reclamarLoteria(store, { guestId, boardId }) {
         pozoBase: Number(r.pozoBase) || Number(r.pozo) || 0
       };
 
+    const reclamos = [...(base.reclamos || [])];
+    const previoIdx = reclamos.findIndex((x) => x.boardId === boardId);
+    if (previoIdx >= 0) {
+      const previo = reclamos[previoIdx];
+      if (previo.absoluto) throw new Error("Ya reclamaste con esta tabla.");
+      if (claim.absoluto) {
+        reclamos[previoIdx] = {
+          ...previo, modos: [], absoluto: true, carta: claim.carta, en: claim.en
+        };
+      } else {
+        const previos = previo.modos || [];
+        const agregados = claim.modos.filter((m) => !previos.includes(m));
+        if (!agregados.length) throw new Error("Ya reclamaste con esta tabla.");
+        reclamos[previoIdx] = {
+          ...previo, modos: [...previos, ...agregados], carta: claim.carta, en: claim.en
+        };
+      }
+    } else {
+      reclamos.push(claim);
+    }
+
     const nuevo = {
       ...base,
       abierto: true,
       absoluto: !!base.absoluto || !!claim.absoluto,
-      reclamos: [...(base.reclamos || []), claim]
+      reclamos
     };
 
     t.set(refRonda, {

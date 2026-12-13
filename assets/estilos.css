@@ -335,6 +335,11 @@ a{color:var(--oro-2)}
 
 /* ---------- Etapa 2: preparación, tablas y apuestas ---------- */
 .prep-cab h1{margin-bottom:2px}
+.nombre-secreto{
+  cursor:default;user-select:none;-webkit-user-select:none;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  -webkit-touch-callout:none;
+}
 .prep-acciones{display:flex;flex-direction:column;gap:8px;margin:14px 0}
 .aviso-saldo{color:#ffd0a8;margin:8px 0}
 .fuera-linea{color:#ffb4a8;margin:8px 0}
