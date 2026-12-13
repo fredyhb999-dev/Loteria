@@ -22,6 +22,8 @@ function turnoSiguiente(a, respuestas) {
 
 function mensajeTeleActivo(estado, ronda) {
   if (ronda && ronda.anuncio && ronda.anuncio.abierto) return "anuncio";
+  if (ronda && ronda.anuncio && !ronda.anuncio.abierto && !ronda.anuncio.oculto &&
+    ronda.anuncio.resultado && ronda.anuncio.resultado.absoluto) return "anuncio-final";
   if (estado && estado.mostrarRanking) return "ranking";
   return "";
 }

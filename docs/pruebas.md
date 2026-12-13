@@ -15,7 +15,7 @@
 4. **Tele**: espera el aviso y la cuenta regresiva de 5 segundos.
 5. **Mando**: saca la carta siguiente y observa la animación de la tele.
 6. **Celular**: marca y desmarca una carta, prueba el zoom de cuatro pasos, mantén una carta 3 segundos y desliza para cambiar de tabla.
-7. **Lotería**: cuando se cumpla un modo, oprime el botón; revisa el anuncio en la tele y el cierre con **Quitar anuncio** en el mando.
+7. **Lotería**: cuando se cumpla un modo, oprime el botón; revisa el anuncio en la tele y el cierre con **Quitar anuncio** en el mando. Si gana el absoluto, el mensaje se queda en la tele hasta oprimir otra vez **Quitar anuncio**.
 8. **Final**: prueba **Terminar ronda** con su devolución y **Ranking**; después **Nueva ronda** o **Comenzar juego**.
 
 ## Prueba de una apuesta
@@ -29,7 +29,7 @@
 ## Prueba del encargado y del paso por tiempo
 
 1. **Panel**: asigna el mando a un jugador que ya entró. Revisa que el mando solo lo controle su celular y que el panel indique quién lo tiene.
-2. **Celular del encargado**: desde que se le asigna debe ver el botón flotante «Mando», en cualquier fase y modo. Cuando aparezca un reclamo o el ranking en la tele, debe salirle el aviso flotante y cerrarlo desde ahí.
+2. **Celular del encargado**: desde que se le asigna debe ver el botón flotante «Mando», en cualquier fase y modo. Cuando aparezca un reclamo, el ranking o el mensaje del absoluto ya pagado en la tele, debe salirle el aviso flotante y cerrarlo desde ahí.
 3. **Panel o mando**: cambia el paso de cartas a **Por tiempo**, elige 30 segundos y guarda. Revisa que la tele muestre el tiempo restante y que la siguiente carta salga sola.
 4. **Reclamo en pantalla**: confirma que el reloj se pausa y que al cerrar el mensaje vuelve a contar.
 5. **Manual**: cambia de nuevo a **Manual** y confirma que se habilitan «Siguiente» y «Anterior».

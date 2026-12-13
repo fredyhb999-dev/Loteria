@@ -499,6 +499,11 @@ async function cerrarMensajeTele() {
     await accion(() => cerrarAnuncio(store));
     return;
   }
+  if (ronda.anuncio && !ronda.anuncio.oculto &&
+    ronda.anuncio.resultado && ronda.anuncio.resultado.absoluto) {
+    await accion(() => ocultarAnuncio(store));
+    return;
+  }
   if (estado.mostrarRanking) {
     await accion(() => store.setEstado({ mostrarRanking: false, rankingActualizado: Date.now() }));
   }

@@ -212,7 +212,7 @@ function pintarAnuncio() {
   if (!cont) return;
   const a = ronda && ronda.anuncio;
   const res = a ? resumenAnuncio(ronda) : null;
-  const visible = !!(a && res && (a.abierto || (res.absoluto && !a.abierto)));
+  const visible = !!(a && res && !a.oculto && (a.abierto || (res.absoluto && !a.abierto)));
   cont.hidden = !visible;
   if (!visible) return;
 

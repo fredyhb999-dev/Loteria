@@ -307,6 +307,22 @@ async function cerrarAnuncio(store) {
   });
 }
 
+async function ocultarAnuncio(store) {
+  const db = store.db;
+  const refRonda = db.collection(COL.ronda).doc("principal");
+
+  return db.runTransaction(async (t) => {
+    const rSnap = await t.get(refRonda);
+    if (!rSnap.exists) throw new Error("La ronda no está lista.");
+    const a = rSnap.data().anuncio;
+    if (!a) throw new Error("No hay un anuncio que quitar.");
+    if (a.abierto) throw new Error("Primero cierra el reclamo.");
+    if (!a.resultado || !a.resultado.absoluto) throw new Error("No hay un mensaje que quitar.");
+    t.set(refRonda, { anuncio: { ...a, oculto: true } }, { merge: true });
+    return true;
+  });
+}
+
 function resumenAnuncio(ronda) {
   const a = ronda && ronda.anuncio;
   if (!a) return null;

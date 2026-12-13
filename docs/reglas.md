@@ -51,7 +51,7 @@
 - Quien rechazó una apuesta queda fuera y tampoco bloquea el inicio para los demás.
 - Cuando todos los jugadores conectados con tabla están listos, se avisa y empieza una cuenta regresiva de 5 segundos en un recuadro sobre el fondo, con el reloj a la izquierda y el número a la derecha.
 - El panel asigna el mando a un solo jugador que ya entró. Mientras lo tenga, solo su celular controla el mando; el organizador puede cambiarlo o quitarlo.
-- El encargado recibe un aviso flotante cuando hay un mensaje en la tele (reclamo o ranking) y puede cerrarlo desde su celular.
+- El encargado recibe un aviso flotante cuando hay un mensaje en la tele (reclamo, ranking o el mensaje del ganador absoluto ya pagado) y puede cerrarlo desde su celular.
 - El encargado tiene un botón flotante «Mando» en su celular desde que se le asigna, en cualquier fase y modo, para preparar todo antes de empezar. El mando y el panel tienen un enlace para volver a jugar.
 
 ## 6. El juego
@@ -113,7 +113,7 @@ Cada tabla tiene su botón «Lotería». Al oprimirlo, la app verifica el modo c
 ## 10. Panel y mando
 
 - El mando tiene dos pestañas: **Juego** y **Control**.
-- **Juego**: mostrar u ocultar el QR en cualquier momento (también con la partida en curso), carta siguiente, carta anterior, quitar anuncio y volver a barajear.
+- **Juego**: mostrar u ocultar el QR en cualquier momento (también con la partida en curso), carta siguiente, carta anterior, quitar anuncio (cierra el reclamo o quita el mensaje del ganador absoluto ya pagado) y volver a barajear.
 - **Control**: sacar jugador, ajustar SnowCoins, terminar ronda, nueva ronda, terminar juego, comenzar juego y ranking.
 - El panel de la computadora tiene las mismas acciones de control y sirve de respaldo.
 - El panel elige el **reverso de las cartas**, del Reverso 1 al Reverso 5. La tele y el mando lo aplican al guardar; el mando no tiene selector. Los archivos están en `assets/reversos/reverso1.jpg` a `reverso5.jpg`.

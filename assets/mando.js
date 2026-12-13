@@ -139,13 +139,21 @@ async function barajear() {
 }
 
 async function quitarAnuncio() {
-  if (!confirm("¿Cerrar el reclamo y pagar a los ganadores?")) return;
+  const a = ronda && ronda.anuncio;
+  const abierto = !!(a && a.abierto);
+  const pagado = !!(a && !a.abierto && a.resultado && a.resultado.absoluto);
+  if (!abierto && !pagado) return;
+  const pregunta = abierto
+    ? "¿Cerrar el reclamo y pagar a los ganadores?"
+    : "¿Quitar el mensaje del ganador de la tele?";
+  if (!confirm(pregunta)) return;
   const aviso = $("#mandoCartaAviso");
   if (aviso) aviso.textContent = "";
   try {
-    await cerrarAnuncio(store);
+    if (abierto) await cerrarAnuncio(store);
+    else await ocultarAnuncio(store);
   } catch (e) {
-    if (aviso) aviso.textContent = "No se pudo cerrar: " + (e.message || "revisa la conexión.");
+    if (aviso) aviso.textContent = (abierto ? "No se pudo cerrar: " : "No se pudo quitar: ") + (e.message || "revisa la conexión.");
   }
 }
 
@@ -394,6 +402,8 @@ function pintar() {
   }
   const anuncio = ronda && ronda.anuncio;
   const abierto = !!(anuncio && anuncio.abierto);
+  const pagado = !!(anuncio && !anuncio.abierto && !anuncio.oculto &&
+    anuncio.resultado && anuncio.resultado.absoluto);
   const btnAnterior = $("#btnAnterior");
   if (btnAnterior) {
     btnAnterior.disabled = vt
@@ -417,13 +427,15 @@ function pintar() {
   const btnBarajear = $("#btnBarajear");
   if (btnBarajear) btnBarajear.disabled = !enJuego || abierto || !baraja.length || indice < baraja.length;
   const btnQuitar = $("#btnQuitarAnuncio");
-  if (btnQuitar) btnQuitar.disabled = !abierto;
+  if (btnQuitar) btnQuitar.disabled = !abierto && !pagado;
   const reclamo = $("#mandoReclamo");
   if (reclamo) {
     if (abierto) {
       const res = resumenAnuncio(ronda);
       const n = res ? (res.ganadores || []).length : 0;
       reclamo.textContent = `Reclamo de Lotería en curso.${n ? " " + n + " mesa(s)." : ""} Quita el anuncio para pagar.`;
+    } else if (pagado) {
+      reclamo.textContent = "El ganador absoluto ya se pagó. Quita el mensaje para seguir.";
     } else {
       reclamo.textContent = "";
     }
