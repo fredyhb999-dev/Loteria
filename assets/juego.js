@@ -209,8 +209,13 @@ function mostrarGaneSiToca() {
 
   if (ganador) {
     const modos = (ganador.modos || []).map(etiquetaModo).join(" + ");
-    titulo.textContent = ganador.absoluto ? "¡Ganaste el absoluto!" : "¡Ganaste!";
-    texto.textContent = `${modos ? modos + ". " : ""}Recibiste ${fmtNum(ganador.total)} SC.${ganador.absoluto ? " La ronda terminó." : " Tu tabla sigue en juego."}`;
+    const solo = a.resultado.motivo === "solo";
+    titulo.textContent = solo
+      ? "¡Ganaste el pozo!"
+      : ganador.absoluto ? "¡Ganaste el absoluto!" : "¡Ganaste!";
+    texto.textContent = solo
+      ? `No quedaron más jugadores en la apuesta. Recibiste ${fmtNum(ganador.total)} SC. La ronda terminó.`
+      : `${modos ? modos + ". " : ""}Recibiste ${fmtNum(ganador.total)} SC.${ganador.absoluto ? " La ronda terminó." : " Tu tabla sigue en juego."}`;
   } else {
     const modos = (anulado.modos || []).map(etiquetaModo).join(" + ");
     titulo.textContent = "El absoluto se impuso";

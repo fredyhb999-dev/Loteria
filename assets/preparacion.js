@@ -109,6 +109,9 @@ function textoApuesta(apuesta, gente) {
     const n = (apuesta.aceptados || []).length;
     return `Apuesta cerrada: ${n} ${n === 1 ? "jugador" : "jugadores"}, ${monto(apuesta.totalAlPozo)} al pozo.`;
   }
+  if (apuesta.ganadorSolo) {
+    return `La apuesta se canceló: solo quedó ${nombre(apuesta.ganadorSolo)} y se llevó el pozo.`;
+  }
   if (apuesta.motivoCierre === "preparacion") {
     return "La apuesta se canceló antes de proponer el monto.";
   }
@@ -396,6 +399,76 @@ function cerrarApuestaTx(t, { refAp, refRonda, refs, docs, a, respuestas, pozo, 
   return { estado: APUESTA.CERRADA, aceptados: aceptados.length, rechazados: rechazados.length, totalAlPozo, pozo: pozoNuevo };
 }
 
+function pagarSoloTx(t, { refAp, refRonda, refEstado, refs, docs, a, respuestas, pozo, ganadorId }) {
+  const ids = a.elegibles || [];
+  const respuestasN = { ...respuestas };
+  if (!respuestasN[ganadorId]) respuestasN[ganadorId] = "aceptar";
+  const rechazados = ids.filter((id) => respuestasN[id] === "rechazar");
+  const g = docs[ganadorId] || {};
+  const pot = Math.max(0, Number(pozo) || 0);
+  const ahora = Date.now();
+  const premio = {
+    id: ganadorId,
+    nombre: g.nombre || "Invitado",
+    total: pot,
+    modos: ["absoluto"],
+    absoluto: true
+  };
+  const resultado = {
+    absoluto: true,
+    motivo: "solo",
+    base: pot,
+    pozo: pot,
+    pozoFinal: 0,
+    ganadores: [premio],
+    detalle: [],
+    anulados: [],
+    modosNuevos: {},
+    abierto: false,
+    cerradaEn: ahora
+  };
+  const anuncio = {
+    id: "an-" + ahora.toString(36) + "-" + Math.random().toString(36).slice(2, 6),
+    abierto: false,
+    carta: null,
+    creada: ahora,
+    absoluto: true,
+    reclamos: [],
+    pozoBase: pot,
+    resultado
+  };
+
+  t.set(refAp, {
+    estado: APUESTA.CANCELADA,
+    respuestas: respuestasN,
+    aceptados: [ganadorId],
+    rechazados,
+    turno: null,
+    totalAlPozo: 0,
+    cerradaEn: ahora,
+    motivoCierre: "solo",
+    ganadorSolo: ganadorId
+  }, { merge: true });
+
+  t.set(refs[ganadorId], {
+    saldo: (Number(g.saldo) || 0) + pot,
+    premios: (Number(g.premios) || 0) + pot
+  }, { merge: true });
+
+  t.set(refRonda, {
+    pozo: 0,
+    terminada: true,
+    terminadaPor: "solo",
+    terminadaEn: ahora,
+    ganadorAbsoluto: [premio],
+    anuncio
+  }, { merge: true });
+
+  t.set(refEstado, { fase: FASES.TERMINADA, terminadaEn: ahora }, { merge: true });
+
+  return { estado: "solo", ganador: ganadorId, pot };
+}
+
 async function responderApuesta(store, { guestId, decision, motivoFuera = "rechazo" }) {
   if (decision !== "aceptar" && decision !== "rechazar") throw new Error("Respuesta no válida.");
   const db = store.db;
@@ -439,6 +512,13 @@ async function responderApuesta(store, { guestId, decision, motivoFuera = "recha
     const rechazadosNow = ids.filter((id) => respuestas[id] === "rechazar");
 
     if (activos.length < 2) {
+      if (activos.length === 1) {
+        return pagarSoloTx(t, {
+          refAp, refRonda, refEstado, refs, docs, a, respuestas,
+          pozo: Number(rSnap.data().pozo) || 0,
+          ganadorId: activos[0]
+        });
+      }
       t.set(refAp, {
         estado: APUESTA.CANCELADA,
         respuestas,
@@ -586,6 +666,15 @@ async function cerrarApuestaForzada(store) {
       if (!docs[id].fuera) {
         t.set(refs[id], { fuera: true, listo: true, motivoFuera: "apuesta", fueraEn: Date.now() }, { merge: true });
       }
+    }
+
+    const aceptados = ids.filter((id) => respuestas[id] === "aceptar");
+    if (aceptados.length === 1) {
+      return pagarSoloTx(t, {
+        refAp, refRonda, refEstado, refs, docs, a, respuestas,
+        pozo: Number(rSnap.data().pozo) || 0,
+        ganadorId: aceptados[0]
+      });
     }
 
     return cerrarApuestaTx(t, {

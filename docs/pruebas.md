@@ -25,6 +25,7 @@
 3. Deja que uno rechace y confirma que queda fuera y que los demás pueden seguir.
 4. Si alguien sube, revisa que todos vuelvan a decidir con el monto nuevo.
 5. Si alguien no responde, usa **Pasar turno** o **Cerrar apuesta** en el mando y verifica que los que aceptaron puedan oprimir **Jugar**.
+6. Si todos rechazan menos uno, ese jugador debe recibir todo el pozo, la ronda debe terminar y la tele debe mostrar el aviso del ganador.
 
 ## Prueba del encargado y del paso por tiempo
 

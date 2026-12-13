@@ -12,7 +12,7 @@
 
 - Una ronda abarca la baraja completa.
 - Agotar la baraja no termina la ronda: habilita el botón «Volver a barajear», que revuelve las 40 cartas y sigue el juego.
-- La ronda termina por un ganador absoluto o cuando en el panel o en el mando se oprime «Terminar ronda».
+- La ronda termina por un ganador absoluto, cuando la apuesta deja a un solo jugador o cuando en el panel o en el mando se oprime «Terminar ronda».
 
 ## 3. Tablas
 
@@ -37,8 +37,8 @@
 - Si alguien no responde, no hay temporizador: el panel o el mando pueden pasar su turno (queda fuera) o cerrar la apuesta.
 - Al cerrar la apuesta:
   - Con dos o más jugadores que aceptaron el monto final, se descuenta a cada uno en ese momento y el dinero entra al pozo.
-  - Si solo queda uno, la apuesta se cancela y no se descuenta nada.
-- El pozo no se paga automáticamente: solo se cobra al ganar un modo o el absoluto.
+  - Si solo queda uno, la apuesta se cancela, no se descuenta nada y ese jugador se lleva todo el pozo; la ronda termina y la tele lo anuncia.
+- El pozo no se paga automáticamente al ganar un modo: se cobra al reclamarlo o al ganar el absoluto. La única excepción es el jugador que se queda solo en la apuesta.
 - Quien rechaza pierde el dinero de sus tablas, que se queda en el pozo, y no juega esa ronda.
 
 ## 5. Preparación e inicio
@@ -69,7 +69,7 @@
 - El zoom tiene cuatro pasos: tres acercamientos y el regreso al 100 %. Con zoom se puede mover por la tabla.
 - Con el zoom al 100 %, un deslizamiento cambia de tabla en forma de carrusel, incluida la vuelta de la última a la primera.
 - Se puede marcar cualquier carta, aunque todavía no se haya cantado. La verificación al gritar «Lotería» detecta errores y trampas.
-- Al terminar la ronda, sea por ganador absoluto o por «Terminar ronda», las tablas dejan de mostrarse en los celulares.
+- Al terminar la ronda, sea por ganador absoluto, porque la apuesta dejó a un solo jugador o por «Terminar ronda», las tablas dejan de mostrarse en los celulares.
 
 ## 7. Ganadores
 

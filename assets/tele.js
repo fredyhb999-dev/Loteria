@@ -222,24 +222,33 @@ function pintarAnuncio() {
   const pie = document.getElementById("anuncioPie");
   if (!kicker || !titulo || !detalle || !pie) return;
 
+  const solo = res.motivo === "solo";
   kicker.textContent = res.absoluto ? "Ganador absoluto" : "Lotería";
-  titulo.textContent = res.absoluto
-    ? "¡Tabla completa!"
-    : `¡${(res.ganadores || []).length === 1 ? "Ganador" : "Ganadores"}!`;
+  titulo.textContent = solo
+    ? "¡Ganó todo el pozo!"
+    : res.absoluto
+      ? "¡Tabla completa!"
+      : `¡${(res.ganadores || []).length === 1 ? "Ganador" : "Ganadores"}!`;
 
   const partes = [];
-  partes.push(`<p class="anuncio-pozo">Pozo de la ronda: <b>${fmtNum(res.base)} SC</b>${res.abierto ? "" : ` · queda: <b>${fmtNum(res.pozoFinal)} SC</b>`}</p>`);
-  for (const d of res.detalle || []) {
-    const quienes = (d.ganadores || []).map((g) => `${esc(g.nombre)} <b>${fmtNum(g.total)} SC</b>`).join(" · ");
-    partes.push(`<p><span class="modo">${esc(d.nombre)}</span> <span class="pct">${d.porcentaje} %</span> — ${quienes}</p>`);
-  }
-  if (res.absoluto && (res.ganadores || []).length) {
-    const pctAbs = res.modosNuevos && res.modosNuevos.absoluto ? res.modosNuevos.absoluto.porcentaje : "";
-    const quienes = res.ganadores.map((g) => `${esc(g.nombre)} <b>${fmtNum(g.total)} SC</b>`).join(" · ");
-    partes.push(`<p><span class="modo">Tabla completa</span> ${pctAbs !== "" ? `<span class="pct">${pctAbs} %</span>` : ""} — ${quienes}</p>`);
-  }
-  if (res.anulados && res.anulados.length) {
-    partes.push(`<p class="anulados">El absoluto se impuso: ${res.anulados.map((x) => esc(x.nombre)).join(", ")} no cobran su modo.</p>`);
+  if (solo) {
+    const quien = (res.ganadores || [])[0];
+    if (quien) partes.push(`<p class="anuncio-pozo">Solo quedó <b>${esc(quien.nombre)}</b> en la apuesta.</p>`);
+    partes.push(`<p class="anuncio-pozo">Se lleva todo el pozo: <b>${fmtNum(res.base)} SC</b></p>`);
+  } else {
+    partes.push(`<p class="anuncio-pozo">Pozo de la ronda: <b>${fmtNum(res.base)} SC</b>${res.abierto ? "" : ` · queda: <b>${fmtNum(res.pozoFinal)} SC</b>`}</p>`);
+    for (const d of res.detalle || []) {
+      const quienes = (d.ganadores || []).map((g) => `${esc(g.nombre)} <b>${fmtNum(g.total)} SC</b>`).join(" · ");
+      partes.push(`<p><span class="modo">${esc(d.nombre)}</span> <span class="pct">${d.porcentaje} %</span> — ${quienes}</p>`);
+    }
+    if (res.absoluto && (res.ganadores || []).length) {
+      const pctAbs = res.modosNuevos && res.modosNuevos.absoluto ? res.modosNuevos.absoluto.porcentaje : "";
+      const quienes = res.ganadores.map((g) => `${esc(g.nombre)} <b>${fmtNum(g.total)} SC</b>`).join(" · ");
+      partes.push(`<p><span class="modo">Tabla completa</span> ${pctAbs !== "" ? `<span class="pct">${pctAbs} %</span>` : ""} — ${quienes}</p>`);
+    }
+    if (res.anulados && res.anulados.length) {
+      partes.push(`<p class="anulados">El absoluto se impuso: ${res.anulados.map((x) => esc(x.nombre)).join(", ")} no cobran su modo.</p>`);
+    }
   }
   detalle.innerHTML = partes.join("");
   pie.textContent = res.abierto
