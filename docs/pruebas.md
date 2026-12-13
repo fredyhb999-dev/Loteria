@@ -14,7 +14,7 @@
 3. **Celular**: compra una tabla, revisa el saldo y oprime **Jugar**.
 4. **Tele**: espera el aviso y la cuenta regresiva de 5 segundos.
 5. **Mando**: saca la carta siguiente y observa la animación de la tele.
-6. **Celular**: marca y desmarca una carta, prueba el zoom de cuatro pasos, mantén una carta 3 segundos y desliza para cambiar de tabla.
+6. **Celular**: marca y desmarca una carta, prueba el zoom de cuatro pasos, mantén una carta 3 segundos y desliza para cambiar de tabla. Intenta marcar más de tres cartas que no han salido, sumando todas tus tablas: la cuarta debe mostrar «Esa carta no ha salido» y no marcarse.
 7. **Lotería**: cuando se cumpla un modo, oprime el botón; revisa el anuncio en la tele y el cierre con **Quitar anuncio** en el mando. Si gana el absoluto, el mensaje se queda en la tele hasta oprimir otra vez **Quitar anuncio**.
 8. **Final**: prueba **Terminar ronda** con su devolución y **Ranking**; después **Nueva ronda** o **Comenzar juego**.
 

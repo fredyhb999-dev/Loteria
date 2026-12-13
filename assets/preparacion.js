@@ -169,6 +169,7 @@ async function comprarTabla(store, { guestId, celdas }) {
       rondaCompra: rondaN,
       celdas,
       marcas: Array(16).fill(false),
+      adelantos: 0,
       precio,
       compradaEn: Date.now(),
       congelada: false

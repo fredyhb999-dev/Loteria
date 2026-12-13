@@ -68,7 +68,7 @@
 - Mantener una carta 3 segundos la muestra a pantalla completa; otro toque regresa.
 - El zoom tiene cuatro pasos: tres acercamientos y el regreso al 100 %. Con zoom se puede mover por la tabla.
 - Con el zoom al 100 %, un deslizamiento cambia de tabla en forma de carrusel, incluida la vuelta de la última a la primera.
-- Se puede marcar cualquier carta, aunque todavía no se haya cantado. La verificación al gritar «Lotería» detecta errores y trampas.
+- Se pueden marcar como máximo 3 cartas que todavía no han salido, sumando todas las tablas del jugador en la ronda. Ese límite es por ronda y no se recupera aunque las cartas después salgan. Al intentar marcar otra sin salir, el celular avisa «Esa carta no ha salido» y no la marca. La verificación al gritar «Lotería» sigue detectando errores y trampas.
 - Al terminar la ronda, sea por ganador absoluto, porque la apuesta dejó a un solo jugador o por «Terminar ronda», las tablas dejan de mostrarse en los celulares.
 
 ## 7. Ganadores

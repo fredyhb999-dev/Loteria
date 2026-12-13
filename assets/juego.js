@@ -142,16 +142,69 @@ function cambiarTablero(delta) {
   pintar();
 }
 
+let avisoJuegoTimer = null;
+function avisoJuego(texto) {
+  const el = document.getElementById("avisoJuego");
+  if (!el) return;
+  el.textContent = texto;
+  el.hidden = false;
+  clearTimeout(avisoJuegoTimer);
+  avisoJuegoTimer = setTimeout(() => { el.hidden = true; }, 3000);
+}
+
+function aplicarMarca({ idx, celdas, marcas, cantadas, adelantosPropios, adelantosOtras, max = 3 }) {
+  const marcando = !marcas[idx];
+  const sinSalir = marcando && !cantadas.has(Number(celdas[idx]));
+  if (sinSalir && adelantosPropios + adelantosOtras >= max) {
+    return { bloqueada: true, marcas, adelantos: adelantosPropios };
+  }
+  const nuevas = marcas.slice();
+  nuevas[idx] = !nuevas[idx];
+  return {
+    bloqueada: false,
+    marcas: nuevas,
+    adelantos: adelantosPropios + (sinSalir ? 1 : 0)
+  };
+}
+
 async function toggleMarca(celda) {
   if (!enJuegoActual) return;
   const idx = Number(celda.dataset.celda);
   const lista = tablerosDe(yo, rondaN(), tableros);
   const t = lista[tableroIdx];
   if (!t) return;
-  const marcas = Array.isArray(t.marcas) ? t.marcas.slice() : Array(16).fill(false);
-  marcas[idx] = !marcas[idx];
+  const db = store.db;
+  const refRonda = db.collection(COL.ronda).doc("principal");
+  const refs = lista.map((tab) => db.collection(COL.tableros).doc(tab.id));
+  const pos = lista.findIndex((tab) => tab.id === t.id);
+  let bloqueada = false;
   try {
-    await store.setTablero(t.id, { marcas });
+    await db.runTransaction(async (tx) => {
+      bloqueada = false;
+      const rSnap = await tx.get(refRonda);
+      const snaps = await Promise.all(refs.map((ref) => tx.get(ref)));
+      if (!snaps[pos] || !snaps[pos].exists) throw new Error("No encontramos tu tabla.");
+      const r = rSnap.exists ? rSnap.data() : {};
+      const b = snaps[pos].data();
+      const celdas = Array.isArray(b.celdas) ? b.celdas : [];
+      const marcas = Array.isArray(b.marcas) ? b.marcas.slice() : Array(celdas.length).fill(false);
+      const cantadas = new Set((Array.isArray(r.cantadas) ? r.cantadas : []).map(Number));
+      let otras = 0;
+      for (let i = 0; i < snaps.length; i++) {
+        if (i !== pos && snaps[i] && snaps[i].exists) otras += Number(snaps[i].data().adelantos) || 0;
+      }
+      const res = aplicarMarca({
+        idx, celdas, marcas, cantadas,
+        adelantosPropios: Number(b.adelantos) || 0,
+        adelantosOtras: otras
+      });
+      if (res.bloqueada) {
+        bloqueada = true;
+        return;
+      }
+      tx.set(refs[pos], { marcas: res.marcas, adelantos: res.adelantos }, { merge: true });
+    });
+    if (bloqueada) avisoJuego("Esa carta no ha salido.");
   } catch (e) {
     ui.error = e.message || "No se pudo marcar la carta.";
     pintar();

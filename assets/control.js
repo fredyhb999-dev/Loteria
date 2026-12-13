@@ -235,7 +235,7 @@ async function nuevaRonda(store) {
   tabSnap.forEach((d) => {
     const b = d.data();
     if (fuera.has(b.dueno)) {
-      batch.set(d.ref, { ronda: nuevo }, { merge: true });
+      batch.set(d.ref, { ronda: nuevo, marcas: Array(16).fill(false), adelantos: 0 }, { merge: true });
       conteo[b.dueno] = (conteo[b.dueno] || 0) + 1;
     } else {
       batch.delete(d.ref);
