@@ -259,8 +259,8 @@ async function nuevaRonda(store) {
     precioTabla: precio,
     porcentajes: pct,
     maxTablas: max,
-    modoCarta: r.modoCarta || "manual",
-    minutosCarta: Number(r.minutosCarta) || 0,
+    modoCarta: (r && r.modoCarta) || "manual",
+    segundosCarta: segundosDeCarta(r),
     proximaCartaEn: 0,
     creada: Date.now()
   });
@@ -316,7 +316,7 @@ async function comenzarJuego(store) {
     porcentajes: pct,
     maxTablas: max,
     modoCarta: (r && r.modoCarta) || "manual",
-    minutosCarta: Number(r && r.minutosCarta) || 0,
+    segundosCarta: segundosDeCarta(r),
     proximaCartaEn: 0,
     creada: Date.now()
   });

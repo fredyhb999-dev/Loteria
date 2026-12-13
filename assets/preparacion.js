@@ -718,8 +718,8 @@ function siguienteCartaTx(r, { porTiempo = false, ahora = Date.now() } = {}) {
   if (baraja.length !== 40) return null;
   const indice = Number(r.indice) || 0;
   const vista = r.vista != null ? Number(r.vista) : -1;
-  const minutos = Number(r.minutosCarta) || 0;
-  const proxima = porTiempo && minutos > 0 ? ahora + minutos * 60000 : 0;
+  const segundos = segundosDeCarta(r);
+  const proxima = porTiempo ? ahora + segundos * 1000 : 0;
 
   if (vista < indice - 1) {
     return { vista: vista + 1, cartaEn: ahora, proximaCartaEn: proxima };
@@ -793,7 +793,7 @@ async function volverABarajear(store) {
   });
 }
 
-async function guardarModoCarta(store, { modo, minutos }) {
+async function guardarModoCarta(store, { modo, segundos }) {
   const db = store.db;
   const refRonda = db.collection(COL.ronda).doc("principal");
   const refEstado = db.collection(COL.estado).doc("principal");
@@ -805,25 +805,29 @@ async function guardarModoCarta(store, { modo, minutos }) {
     const e = eSnap.data();
 
     const modoN = modo === "tiempo" ? "tiempo" : "manual";
-    const minutosN = Math.trunc(Number(minutos));
-    if (modoN === "tiempo" && (!Number.isFinite(minutosN) || minutosN < 1 || minutosN > 5)) {
-      throw new Error("Elige de 1 a 5 minutos.");
+    const segundosN = Math.trunc(Number(segundos));
+    const valido = Number.isFinite(segundosN) &&
+      segundosN >= SEGUNDOS_CARTA_MIN && segundosN <= SEGUNDOS_CARTA_MAX;
+    if (modoN === "tiempo" && !valido) {
+      throw new Error("Elige de 10 a 180 segundos.");
     }
+    const guardados = valido ? segundosN : SEGUNDOS_CARTA_POR_DEFECTO;
 
     const r = rSnap.data();
     const enJuego = e.fase === FASES.JUEGO;
     const vista = r.vista != null ? Number(r.vista) : -1;
     let proximaCartaEn = 0;
     if (modoN === "tiempo" && enJuego) {
-      proximaCartaEn = vista >= 0 ? Date.now() + minutosN * 60000 : Date.now();
+      proximaCartaEn = vista >= 0 ? Date.now() + guardados * 1000 : Date.now();
     }
 
     t.set(refRonda, {
       modoCarta: modoN,
-      minutosCarta: modoN === "tiempo" ? minutosN : 0,
+      segundosCarta: guardados,
+      minutosCarta: firebase.firestore.FieldValue.delete(),
       proximaCartaEn
     }, { merge: true });
-    return { modo: modoN, minutos: minutosN, proximaCartaEn };
+    return { modo: modoN, segundos: guardados, proximaCartaEn };
   });
 }
 
@@ -843,8 +847,7 @@ async function avanzarPorTiempo(store) {
     if (r.terminada) return null;
     if (r.anuncio && r.anuncio.abierto) return null;
 
-    const minutos = Number(r.minutosCarta) || 0;
-    if (minutos < 1) return null;
+    const segundos = segundosDeCarta(r);
     const ahora = Date.now();
     const proxima = Number(r.proximaCartaEn) || 0;
     const baraja = Array.isArray(r.baraja) ? r.baraja : [];
@@ -860,7 +863,7 @@ async function avanzarPorTiempo(store) {
         t.set(refRonda, salida, { merge: true });
         return salida;
       }
-      const nueva = ahora + minutos * 60000;
+      const nueva = ahora + segundos * 1000;
       t.set(refRonda, { proximaCartaEn: nueva }, { merge: true });
       return { proximaCartaEn: nueva };
     }

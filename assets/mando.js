@@ -430,10 +430,10 @@ function pintar() {
   }
 
   const modoSel = $("#modoCartaMando");
-  const minInput = $("#minutosCartaMando");
+  const minInput = $("#segundosCartaMando");
   const modoActual = (ronda && ronda.modoCarta) || "manual";
   if (modoSel && document.activeElement !== modoSel) modoSel.value = modoActual;
-  if (minInput && document.activeElement !== minInput) minInput.value = Number(ronda && ronda.minutosCarta) || 2;
+  if (minInput && document.activeElement !== minInput) minInput.value = segundosDeCarta(ronda);
   const puedeModo = !!store && !!estado && !!ronda && adminOk;
   if (modoSel) modoSel.disabled = !puedeModo;
   if (minInput) minInput.disabled = !puedeModo || !modoSel || modoSel.value !== "tiempo";
@@ -442,9 +442,9 @@ function pintar() {
   const notaModo = $("#notaModoCartaMando");
   if (notaModo) {
     const m = modoSel ? modoSel.value : modoActual;
-    const mins = minInput ? Number(minInput.value) || 2 : 2;
+    const segs = minInput ? Number(minInput.value) || SEGUNDOS_CARTA_POR_DEFECTO : SEGUNDOS_CARTA_POR_DEFECTO;
     const texto = m === "tiempo"
-      ? `La tele saca la siguiente carta cada ${mins} minuto${mins === 1 ? "" : "s"}.`
+      ? `La tele saca la siguiente carta cada ${segs} segundos.`
       : "Manual: el encargado saca cada carta.";
     notaModo.textContent = estado && estado.fase === FASES.TERMINADA
       ? `${texto} Se guardará para la próxima partida.`
@@ -516,11 +516,11 @@ async function forzar() {
 
 async function guardarModoMando() {
   const modo = $("#modoCartaMando").value;
-  const minutos = Number($("#minutosCartaMando").value);
+  const segundos = Number($("#segundosCartaMando").value);
   try {
-    await guardarModoCarta(store, { modo, minutos });
+    const r = await guardarModoCarta(store, { modo, segundos });
     avisoControlMando(modo === "tiempo"
-      ? `Cartas cada ${minutos} minuto${minutos === 1 ? "" : "s"}.`
+      ? `Cartas cada ${r.segundos} segundos.`
       : "Paso manual activado.", "ok");
   } catch (e) {
     avisoControlMando(e.message || "No se pudo guardar el paso de cartas.", "error");
@@ -624,7 +624,7 @@ cuandoLotError(() => {
   ["btnAnterior", "btnSiguiente", "btnBarajear", "btnQuitarAnuncio",
     "btnMandoSacar", "btnMandoAjustar", "btnMandoTerminarRonda", "btnMandoTerminarJuego",
     "btnMandoNuevaRonda", "btnMandoComenzar", "btnMandoRanking",
-    "btnGuardarModoCartaMando", "modoCartaMando", "minutosCartaMando"].forEach((id) => {
+    "btnGuardarModoCartaMando", "modoCartaMando", "segundosCartaMando"].forEach((id) => {
     const b = document.getElementById(id);
     if (b) b.disabled = true;
   });

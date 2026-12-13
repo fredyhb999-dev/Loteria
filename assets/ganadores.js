@@ -293,7 +293,7 @@ async function cerrarAnuncio(store) {
       t.set(refEstado, { fase: FASES.TERMINADA, terminadaEn: Date.now() }, { merge: true });
     } else {
       const reinicio = r.modoCarta === "tiempo"
-        ? { proximaCartaEn: Date.now() + (Number(r.minutosCarta) || 0) * 60000 }
+        ? { proximaCartaEn: Date.now() + segundosDeCarta(r) * 1000 }
         : {};
       t.set(refRonda, {
         pozo: res.pozoFinal,

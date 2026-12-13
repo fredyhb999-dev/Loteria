@@ -130,10 +130,10 @@ function pintarAdmin() {
 
 function pintarModo() {
   const sel = $("#modoCarta");
-  const min = $("#minutosCarta");
+  const min = $("#segundosCarta");
   const actual = (ronda && ronda.modoCarta) || "manual";
   if (sel && document.activeElement !== sel) sel.value = actual;
-  if (min && document.activeElement !== min) min.value = Number(ronda && ronda.minutosCarta) || 2;
+  if (min && document.activeElement !== min) min.value = segundosDeCarta(ronda);
 
   const puede = listo && !!estado && !!ronda;
   if (sel) sel.disabled = !puede;
@@ -144,9 +144,9 @@ function pintarModo() {
   const nota = $("#notaModoCarta");
   if (nota) {
     const m = sel ? sel.value : actual;
-    const mins = min ? Number(min.value) || 2 : 2;
+    const segs = min ? Number(min.value) || SEGUNDOS_CARTA_POR_DEFECTO : SEGUNDOS_CARTA_POR_DEFECTO;
     const texto = m === "tiempo"
-      ? `La tele saca la siguiente carta cada ${mins} minuto${mins === 1 ? "" : "s"}.`
+      ? `La tele saca la siguiente carta cada ${segs} segundos.`
       : "Manual: el encargado saca cada carta.";
     nota.textContent = estado && estado.fase === FASES.TERMINADA
       ? `${texto} Se guardará para la próxima partida.`
@@ -184,10 +184,10 @@ function pintarVitrina() {
     return;
   }
   const n = Number(v.orden[pos]);
-  const minutos = Number(ronda && ronda.minutosCarta) || 2;
+  const segundos = segundosDeCarta(ronda);
   const modo = manual
     ? "Manual"
-    : `Automático cada ${minutos} minuto${minutos === 1 ? "" : "s"}`;
+    : `Automático cada ${segundos} segundos`;
   nota.textContent = `Carta ${pos + 1} de ${total} (${String(n).padStart(2, "0")}) · ${modo}.`;
 }
 
@@ -596,11 +596,11 @@ async function quitarAdmin() {
 
 async function guardarModoPanel() {
   const modo = $("#modoCarta").value;
-  const minutos = Number($("#minutosCarta").value);
+  const segundos = Number($("#segundosCarta").value);
   try {
-    await guardarModoCarta(store, { modo, minutos });
+    const r = await guardarModoCarta(store, { modo, segundos });
     avisoAjustes(modo === "tiempo"
-      ? `Cartas cada ${minutos} minuto${minutos === 1 ? "" : "s"}.`
+      ? `Cartas cada ${r.segundos} segundos.`
       : "Paso manual activado.", "ok");
   } catch (e) {
     avisoAjustes(e.message || "No se pudo guardar el paso de cartas.", "error");

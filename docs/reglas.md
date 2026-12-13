@@ -59,7 +59,7 @@
 - El paso de cartas se elige en el panel o en el mando: **Manual** o **Por tiempo**. Se puede dejar configurado aun con la partida terminada; la siguiente partida lo conserva.
 - Sin partida activa, el panel o el mando pueden mostrar las cartas en la tele (vitrina). Van en orden barajeado, dicen su rima y respetan el paso de cartas: manual o por tiempo. Al empezar la partida se apagan y la baraja se vuelve a barajear.
 - En modo manual, el encargado saca cada carta con «Siguiente».
-- En modo por tiempo se eligen de 1 a 5 minutos. La tele muestra el tiempo restante y saca la siguiente carta sola; «Siguiente» y «Anterior» se desactivan.
+- En modo por tiempo se eligen de 10 a 180 segundos (30 por defecto). La tele muestra el tiempo restante y saca la siguiente carta sola; «Siguiente» y «Anterior» se desactivan.
 - El reloj se pausa mientras hay un reclamo en pantalla y vuelve a contar al cerrarlo.
 - Si se acaba la baraja, el reloj se detiene; al volver a barajear, arranca de nuevo.
 - La tele muestra la baraja en la esquina superior derecha, la carta que sale, la animación y el pozo.

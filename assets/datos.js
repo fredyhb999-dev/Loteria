@@ -92,6 +92,16 @@ function barajar(lista) {
   return copia;
 }
 
+const SEGUNDOS_CARTA_MIN = 10;
+const SEGUNDOS_CARTA_MAX = 180;
+const SEGUNDOS_CARTA_POR_DEFECTO = 30;
+
+function segundosDeCarta(r) {
+  const n = Math.trunc(Number(r && r.segundosCarta));
+  if (!Number.isFinite(n) || n <= 0) return SEGUNDOS_CARTA_POR_DEFECTO;
+  return Math.min(SEGUNDOS_CARTA_MAX, Math.max(SEGUNDOS_CARTA_MIN, n));
+}
+
 function archivoCarta(n) {
   return "assets/cartas/" + String(n).padStart(2, "0") + ".jpg";
 }

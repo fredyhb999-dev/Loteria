@@ -299,6 +299,11 @@ function mmss(seg) {
   return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
 }
 
+function textoTiempo(seg) {
+  const s = Math.max(0, Math.floor(Number(seg) || 0));
+  return s >= 60 ? mmss(s) : s + " s";
+}
+
 function pintarTimerCarta() {
   const el = document.getElementById("cartaTimerTele");
   if (!el) return;
@@ -318,7 +323,7 @@ function pintarTimerCarta() {
     return;
   }
   const restante = Math.max(0, Math.ceil(((Number(ronda.proximaCartaEn) || 0) - Date.now()) / 1000));
-  el.textContent = "Próxima carta en " + mmss(restante);
+  el.textContent = "Próxima carta en " + textoTiempo(restante);
 }
 
 function asegurarBarajaTele() {
@@ -364,13 +369,9 @@ function pintarTimerVitrina() {
     el.textContent = "Fin de las cartas";
     return;
   }
-  const minutos = Number(ronda && ronda.minutosCarta) || 0;
-  if (minutos <= 0) {
-    el.hidden = true;
-    return;
-  }
-  const restante = Math.max(0, Math.ceil((Number(v.cartaEn || 0) + minutos * 60000 - Date.now()) / 1000));
-  el.textContent = "Próxima carta en " + mmss(restante);
+  const segundos = segundosDeCarta(ronda);
+  const restante = Math.max(0, Math.ceil((Number(v.cartaEn || 0) + segundos * 1000 - Date.now()) / 1000));
+  el.textContent = "Próxima carta en " + textoTiempo(restante);
 }
 
 function programarTimerVitrina() {
@@ -380,14 +381,13 @@ function programarTimerVitrina() {
   }
   pintarTimerVitrina();
   if (!vitrinaEnPantalla() || !ronda || ronda.modoCarta !== "tiempo") return;
-  const minutos = Number(ronda.minutosCarta) || 0;
-  if (minutos <= 0) return;
+  const segundos = segundosDeCarta(ronda);
   const tick = () => {
     pintarTimerVitrina();
     if (avanzandoVitrina || !vitrinaEnPantalla()) return;
     const v = vitrinaActual();
     if (!v || Number(v.pos) >= v.orden.length - 1) return;
-    if (Date.now() < Number(v.cartaEn || 0) + minutos * 60000) return;
+    if (Date.now() < Number(v.cartaEn || 0) + segundos * 1000) return;
     avanzandoVitrina = true;
     avanzarVitrina(store).catch(() => {}).finally(() => { avanzandoVitrina = false; });
   };
