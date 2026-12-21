@@ -13,6 +13,7 @@ let listo = false;
 let ajustesCargados = false;
 let verificando = false;
 let cambiandoVitrina = false;
+let asegurandoAdmin = false;
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -92,37 +93,59 @@ function adminActual() {
   return id && gente[id] ? { id, ...gente[id] } : null;
 }
 
+function quizasAsegurarAdmin() {
+  if (asegurandoAdmin || !store || !listo || !estado) return;
+  if (adminActual()) return;
+  const fredy = ordenarGente().find((g) => claveNombre(g.nombre) === "fredy");
+  if (!fredy) return;
+  asegurandoAdmin = true;
+  store.getDoc(COL.gente, fredy.id)
+    .then((doc) => {
+      if (!doc || adminActual()) return null;
+      return store.setEstado({ adminId: fredy.id, adminEn: Date.now() });
+    })
+    .catch(() => {})
+    .finally(() => { asegurandoAdmin = false; });
+}
+
 function pintarAdmin() {
   const sel = $("#adminSelect");
   const actual = adminActual();
-  const jugadores = Object.entries(gente || {})
-    .map(([id, g]) => ({ id, ...g }))
-    .filter((g) => g.entro)
-    .sort((a, b) => String(a.nombre || "").localeCompare(String(b.nombre || ""), "es", { sensitivity: "base" }));
+  const todos = ordenarGente();
+  const fredy = todos.find((g) => claveNombre(g.nombre) === "fredy");
 
   if (sel) {
     const prev = sel.value;
-    sel.innerHTML = jugadores.length
-      ? jugadores.map((g) => `<option value="${esc(g.id)}">${esc(g.nombre || g.id)}</option>`).join("")
-      : `<option value="">No hay jugadores dentro</option>`;
-    const elegido = jugadores.some((g) => g.id === prev)
+    sel.innerHTML = todos.length
+      ? todos.map((g) => `<option value="${esc(g.id)}">${esc(g.nombre || g.id)}${g.entro ? "" : " · no ha entrado"}</option>`).join("")
+      : `<option value="">No hay invitados registrados</option>`;
+    const elegido = prev && todos.some((g) => g.id === prev)
       ? prev
-      : (actual ? actual.id : (jugadores[0] && jugadores[0].id) || "");
+      : (actual
+        ? actual.id
+        : ((fredy && fredy.id) || (todos[0] && todos[0].id) || ""));
     sel.value = elegido;
-    sel.disabled = !listo || !jugadores.length;
+    sel.disabled = !listo || !todos.length;
   }
 
   const nota = $("#adminActual");
   if (nota) {
-    nota.textContent = actual
-      ? `El mando lo tiene ${actual.nombre}.`
-      : "Sin encargado: el mando está libre.";
+    if (actual) {
+      nota.textContent = actual.entro
+        ? `Encargado: ${actual.nombre}.`
+        : `Encargado: ${actual.nombre} (todavía no ha entrado).`;
+    } else {
+      nota.textContent = "Sin encargado: elige uno para poder iniciar la ronda.";
+    }
   }
 
   const asignar = $("#btnAsignarAdmin");
-  if (asignar) asignar.disabled = !listo || !jugadores.length || !sel || !sel.value;
-  const quitar = $("#btnQuitarAdmin");
-  if (quitar) quitar.disabled = !listo || !actual;
+  if (asignar) {
+    const elegido = sel ? sel.value : "";
+    const cambio = !!(actual && elegido && elegido !== actual.id);
+    asignar.textContent = cambio ? "Transferir encargado" : "Asignar encargado";
+    asignar.disabled = !listo || !elegido || !gente[elegido] || !!(actual && elegido === actual.id);
+  }
 
   const linkMando = document.querySelector('.links-base a[href="mando.html"]');
   if (linkMando) linkMando.textContent = actual ? `Mando (${actual.nombre})` : "Mando";
@@ -392,14 +415,16 @@ function pintar() {
 
   const lista = $("#listaInvitados");
   if (lista) {
+    const encargadoId = estado && estado.adminId;
     lista.innerHTML = todos.length
       ? todos.map((g) => {
         const est = g.fuera ? "Fuera" : g.listo ? "Listo" : g.entro ? "Ya entró" : "Esperando";
+        const esEncargado = g.id === encargadoId;
         return `
         <li class="gente-item">
           <div class="gente-datos">
             <b>${esc(g.nombre)}</b>
-            <small>${fmtNum(g.saldo)} SC · ${est}</small>
+            <small>${fmtNum(g.saldo)} SC · ${est}${esEncargado ? " · Encargado" : ""}</small>
           </div>
           <button class="btn peligro btn-chico" type="button" data-quitar="${esc(g.id)}">Quitar</button>
         </li>`;
@@ -443,8 +468,17 @@ function pintar() {
       ? `Pasar turno de ${(gente[a.turno] && gente[a.turno].nombre) || "jugador"}`
       : "Pasar turno";
   }
+  const encargadoOk = !!adminActual();
+  const modosOk = modosListos(ronda);
   const btnForzar = $("#btnPanelForzarInicio");
-  if (btnForzar) btnForzar.disabled = !enPrep || activa || !resumen.conTabla.length;
+  if (btnForzar) {
+    btnForzar.disabled = !enPrep || activa || !resumen.conTabla.length || !encargadoOk || !modosOk;
+    btnForzar.title = !enPrep ? ""
+      : !encargadoOk ? "Asigna un encargado para poder iniciar."
+      : !modosOk ? "El encargado todavía no ha confirmado los modos."
+      : !resumen.conTabla.length ? "Nadie tiene una tabla todavía."
+      : "";
+  }
 
   const terminada = !!(ronda && ronda.terminada) || (estado && estado.fase === FASES.TERMINADA);
   const juegoTerminado = !!(estado && estado.juegoTerminado);
@@ -473,7 +507,20 @@ function pintar() {
     if (!cajaRank.hidden) pintarRanking();
   }
 
+  const cajaModos = $("#modosPanel");
+  if (cajaModos) {
+    const fase = (estado && estado.fase) || "";
+    const enc = adminActual();
+    const pendiente = !enc
+      ? "Sin encargado: asigna uno para que elija los modos de la ronda."
+      : enc.entro
+        ? `${enc.nombre} elegirá los modos de esta ronda en su celular antes de la cuenta regresiva.`
+        : `${enc.nombre} todavía no ha entrado; cuando entre elegirá los modos de la ronda.`;
+    cajaModos.innerHTML = resumenModosHtml(ronda, { fase, pendiente });
+  }
+
   pintarAdmin();
+  quizasAsegurarAdmin();
   pintarModo();
   pintarVitrina();
   pintarRimasVoz();
@@ -492,6 +539,10 @@ async function agregar(nombre) {
     avisoPanel("Ese nombre ya está registrado.", "error");
     return;
   }
+  const adminAntes = adminActual();
+  const totalAntes = Object.keys(gente || {}).length;
+  const esFredyNuevo = claveNombre(limpio) === "fredy";
+  const seraEncargado = !adminAntes && (esFredyNuevo || totalAntes === 0);
   try {
     await store.setGente(id, {
       nombre: limpio,
@@ -500,12 +551,17 @@ async function agregar(nombre) {
       entro: false,
       creado: Date.now()
     });
+    if (seraEncargado) {
+      await store.setEstado({ adminId: id, adminEn: Date.now() });
+    }
     const input = $("#nombreInvitado");
     if (input) {
       input.value = "";
       input.focus();
     }
-    avisoPanel("Invitado agregado.", "ok");
+    avisoPanel(seraEncargado
+      ? `Invitado agregado. ${limpio} es el encargado.`
+      : "Invitado agregado.", "ok");
   } catch (e) {
     avisoPanel("No se pudo agregar: " + (e.message || "revisa la conexión."), "error");
   }
@@ -513,9 +569,24 @@ async function agregar(nombre) {
 
 async function quitar(id, nombre) {
   if (!confirm(`¿Quitar a ${nombre} de la lista?`)) return;
+  const eraEncargado = !!(estado && estado.adminId === id);
   try {
-    await store.borrarDoc(COL.gente, id);
-    avisoPanel("Invitado quitado.", "ok");
+    if (eraEncargado) {
+      const batch = store.db.batch();
+      batch.set(store.db.collection(COL.estado).doc("principal"), { adminId: null, adminEn: Date.now() }, { merge: true });
+      batch.delete(store.db.collection(COL.gente).doc(id));
+      await batch.commit();
+    } else {
+      await store.borrarDoc(COL.gente, id);
+    }
+    if (eraEncargado) {
+      const fredyQueda = ordenarGente().some((g) => g.id !== id && claveNombre(g.nombre) === "fredy");
+      avisoPanel(fredyQueda
+        ? "Invitado quitado. Fredy queda como encargado."
+        : "Invitado quitado. Asigna un nuevo encargado.", "ok");
+    } else {
+      avisoPanel("Invitado quitado.", "ok");
+    }
   } catch (e) {
     avisoPanel("No se pudo quitar: " + (e.message || "revisa la conexión."), "error");
   }
@@ -526,8 +597,11 @@ async function vaciar() {
   if (!total) return;
   if (!confirm(`¿Borrar a los ${total} invitados de la lista?`)) return;
   try {
-    await Promise.all(Object.keys(gente).map((id) => store.borrarDoc(COL.gente, id)));
-    avisoPanel("Lista vaciada.", "ok");
+    const batch = store.db.batch();
+    batch.set(store.db.collection(COL.estado).doc("principal"), { adminId: null, adminEn: Date.now() }, { merge: true });
+    Object.keys(gente).forEach((id) => batch.delete(store.db.collection(COL.gente).doc(id)));
+    await batch.commit();
+    avisoPanel("Lista vaciada. Agrega invitados para nombrar al encargado.", "ok");
   } catch (e) {
     avisoPanel("No se pudo vaciar: " + (e.message || "revisa la conexión."), "error");
   }
@@ -558,7 +632,7 @@ async function guardarPct() {
   };
   const v = validarPorcentajes(pct);
   if (!v.ok) {
-    avisoAjustes(`La suma debe ser 100 % y cada modo menor que el absoluto. Ahora suma ${v.suma} %.`, "error");
+    avisoAjustes(`La suma debe ser 100 % y cada modo menor que la Llena. Ahora suma ${v.suma} %.`, "error");
     return;
   }
   try {
@@ -574,23 +648,18 @@ async function asignarAdmin() {
   const sel = $("#adminSelect");
   const id = sel && sel.value;
   if (!id || !gente[id]) {
-    avisoPanel("Elige un jugador que ya esté dentro.", "error");
+    avisoPanel("Elige un invitado registrado.", "error");
     return;
   }
+  const antes = adminActual();
+  const nombre = gente[id].nombre || "el invitado";
   try {
     await store.setEstado({ adminId: id, adminEn: Date.now() });
-    avisoPanel(`Mando asignado a ${gente[id].nombre}.`, "ok");
+    avisoPanel(antes && antes.id !== id
+      ? `Encargado transferido a ${nombre}.`
+      : `Encargado asignado: ${nombre}.`, "ok");
   } catch (e) {
     avisoPanel("No se pudo asignar: " + (e.message || "revisa la conexión."), "error");
-  }
-}
-
-async function quitarAdmin() {
-  try {
-    await store.setEstado({ adminId: null, adminEn: Date.now() });
-    avisoPanel("El mando quedó libre.", "ok");
-  } catch (e) {
-    avisoPanel("No se pudo quitar: " + (e.message || "revisa la conexión."), "error");
   }
 }
 
@@ -760,10 +829,10 @@ function enlazar() {
     asignar.addEventListener("click", asignarAdmin);
   }
 
-  const quitar = $("#btnQuitarAdmin");
-  if (quitar && !quitar.dataset.listo) {
-    quitar.dataset.listo = "1";
-    quitar.addEventListener("click", quitarAdmin);
+  const adminSel = $("#adminSelect");
+  if (adminSel && !adminSel.dataset.listo) {
+    adminSel.dataset.listo = "1";
+    adminSel.addEventListener("change", pintarAdmin);
   }
 
   const modoSel = $("#modoCarta");

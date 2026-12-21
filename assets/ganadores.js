@@ -6,11 +6,11 @@
 const ORDEN_PAGO = ["linea", "esquina", "tache", "marco"];
 
 const NOMBRES_MODO = {
-  linea: "Línea",
+  linea: "Chorro",
   esquina: "Esquina",
   tache: "Tache",
   marco: "Marco",
-  absoluto: "Tabla completa"
+  absoluto: "Llena"
 };
 
 function etiquetaModo(id) {
@@ -62,11 +62,21 @@ function analizarTablero(tablero, cantadas) {
   return { modos, absoluto: completa.ok, detalle };
 }
 
-function motivoReclamo(analisis, modosGanados) {
+function motivoReclamo(analisis, modosGanados, activos) {
   if (analisis.absoluto) return "";
-  const disponibles = analisis.modos.filter((m) => !(modosGanados && modosGanados[m]));
+  const listaActivos = Array.isArray(activos) ? activos : ORDEN_MODOS;
+  const ganados = modosGanados || {};
+  const cumplidos = analisis.modos || [];
+  const cumplidosActivos = cumplidos.filter((m) => listaActivos.includes(m));
+  const disponibles = cumplidosActivos.filter((m) => !ganados[m]);
   if (disponibles.length) return "";
-  if (analisis.modos.length) return "Los modos que cumples ya se ganaron en esta ronda.";
+  if (cumplidosActivos.length) return "Los modos que cumples ya se ganaron en esta ronda.";
+  const inactivos = cumplidos.filter((m) => !listaActivos.includes(m));
+  if (inactivos.length) {
+    return inactivos.length === 1
+      ? "Ese modo no se juega en esta ronda."
+      : "Esos modos no se juegan en esta ronda.";
+  }
   const conMarcas = ORDEN_PAGO.filter((m) => analisis.detalle[m] && analisis.detalle[m].marcadas);
   if (conMarcas.length) return "Tienes cartas marcadas que todavía no han salido.";
   return "Todavía no se cumple ningún modo. Revisa tus marcas.";
@@ -105,14 +115,15 @@ async function reclamarLoteria(store, { guestId, boardId }) {
 
     const analisis = analizarTablero(b, r.cantadas);
     const modosGanados = r.modos || {};
-    const disponibles = analisis.modos.filter((m) => !modosGanados[m]);
+    const activos = modosActivosDe(r);
+    const disponibles = analisis.modos.filter((m) => activos.includes(m) && !modosGanados[m]);
     if (!analisis.absoluto && !disponibles.length) {
-      throw new Error(motivoReclamo(analisis, modosGanados));
+      throw new Error(motivoReclamo(analisis, modosGanados, activos));
     }
 
     const anuncio = r.anuncio || null;
     if (anuncio && anuncio.abierto && anuncio.absoluto && !analisis.absoluto) {
-      throw new Error("El ganador absoluto se impuso en esta carta.");
+      throw new Error("La Llena se impuso en esta carta.");
     }
 
     const claim = {
@@ -182,7 +193,8 @@ function calcularPremios(ronda) {
 
   const base = Number(ronda.pozoBase) || Number(a.pozoBase) || Number(ronda.pozo) || 0;
   const pozo = Number(ronda.pozo) || 0;
-  const porcentajes = ronda.porcentajes || AJUSTES_POR_DEFECTO.porcentajes;
+  const porcentajes = porcentajesDeRonda(ronda);
+  const activos = modosActivosDe(ronda);
   const reclamos = a.reclamos || [];
   const modosPrevios = ronda.modos || {};
 
@@ -221,6 +233,7 @@ function calcularPremios(ronda) {
   const porDueno = new Map();
 
   for (const modo of ORDEN_PAGO) {
+    if (!activos.includes(modo)) continue;
     const claims = unicosPorDueno(reclamos.filter((x) => (x.modos || []).includes(modo)));
     if (!claims.length || modosPrevios[modo]) continue;
     const porcentaje = Number(porcentajes[modo]) || 0;

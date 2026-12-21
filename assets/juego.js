@@ -18,6 +18,9 @@ let yo = localStorage.getItem("lot_yo") || null;
 let cuentaTimer = null;
 let cartaTimerJuego = null;
 let avanzandoCartaJuego = false;
+let modalModosAbierto = false;
+let modalModosGuardando = false;
+let modalModosError = "";
 
 const ui = { monto: "", subida: "", ocupado: false, error: "" };
 let preparandoLocal = false;
@@ -56,6 +59,144 @@ function textoFase(fase, g) {
     [FASES.GANADOR]: "Hay un ganador.",
     [FASES.TERMINADA]: "La ronda terminó."
   }[fase] || "Preparando la ronda.";
+}
+
+function esEncargado() {
+  return !!(estado && estado.adminId && estado.adminId === yo && gente && gente[yo]);
+}
+
+function modoPendienteTexto() {
+  return esEncargado()
+    ? "Elige los modos de esta ronda."
+    : "Los modos de esta ronda están por definirse.";
+}
+
+function prepararModalModos(sel) {
+  const kicker = document.getElementById("modosKicker");
+  if (kicker) kicker.textContent = `Ronda ${rondaN()}`;
+  const opciones = document.getElementById("modosOpciones");
+  if (!opciones) return;
+  const elegidos = normalizarModos(sel);
+  opciones.innerHTML = MODOS.map((m) => `
+    <label class="modo-opcion">
+      <input type="checkbox" value="${esc(m.id)}" ${elegidos.includes(m.id) ? "checked" : ""}>
+      <span class="modo-opcion-texto">
+        <b>${esc(m.nombre)}</b>
+        <small>${esc(m.detalle)}</small>
+      </span>
+    </label>`).join("");
+}
+
+function leerSeleccionModal() {
+  return Array.from(document.querySelectorAll("#modosOpciones input[type=checkbox]:checked"))
+    .map((el) => el.value);
+}
+
+function pintarEstadoModalModos() {
+  const btn = document.getElementById("modosConfirmar");
+  if (btn) {
+    btn.disabled = modalModosGuardando;
+    btn.textContent = modalModosGuardando
+      ? "Guardando…"
+      : (modosListos(ronda) ? "Guardar cambios" : "Confirmar modos");
+  }
+  const err = document.getElementById("modosError");
+  if (err) {
+    err.hidden = !modalModosError;
+    err.textContent = modalModosError || "";
+  }
+}
+
+function pintarResumenModalModos() {
+  const caja = document.getElementById("modosResumen");
+  if (!caja || !ronda) return;
+  const sel = leerSeleccionModal();
+  const base = ronda.porcentajes || AJUSTES_POR_DEFECTO.porcentajes;
+  const filas = montosDeModos(base, sel, Number(ronda.pozo) || 0);
+  caja.innerHTML = filas.map(filaModoHtml).join("");
+  const ayuda = document.getElementById("modosAyuda");
+  if (ayuda) {
+    ayuda.textContent = sel.length
+      ? "La Llena siempre se juega y absorbe el redondeo. Puedes cambiar la selección hasta que empiece la cuenta regresiva."
+      : "No marcaste ningún modo: esta ronda se juega solo por la Llena. Puedes cambiar la selección hasta que empiece la cuenta regresiva.";
+  }
+}
+
+function abrirModalModos(manual = false) {
+  const modal = document.getElementById("modalModos");
+  if (!modal || !ronda) return;
+  if (!esEncargado()) return;
+  const fase = (estado && estado.fase) || "";
+  if (fase !== FASES.ESPERA && fase !== FASES.PREPARACION) return;
+  if (ronda.terminada) return;
+  if (modalModosAbierto && !manual) {
+    pintarResumenModalModos();
+    return;
+  }
+  modalModosAbierto = true;
+  modalModosGuardando = false;
+  modalModosError = "";
+  prepararModalModos(seleccionModos(ronda) || []);
+  modal.hidden = false;
+  pintarEstadoModalModos();
+  pintarResumenModalModos();
+}
+
+function cerrarModalModos() {
+  const modal = document.getElementById("modalModos");
+  if (modal) modal.hidden = true;
+  modalModosAbierto = false;
+  modalModosGuardando = false;
+  modalModosError = "";
+}
+
+function actualizarModalModos() {
+  const esAdmin = esEncargado();
+  const fase = (estado && estado.fase) || "";
+  const enPrep = fase === FASES.ESPERA || fase === FASES.PREPARACION;
+  const bloqueado = !ronda || !!ronda.terminada || !enPrep;
+  if (modalModosAbierto && (!esAdmin || bloqueado)) {
+    cerrarModalModos();
+    return;
+  }
+  if (esAdmin && !bloqueado && !modosListos(ronda) && !modalModosAbierto) {
+    abrirModalModos();
+    return;
+  }
+  if (modalModosAbierto) {
+    const kicker = document.getElementById("modosKicker");
+    if (kicker) kicker.textContent = `Ronda ${rondaN()}`;
+    pintarResumenModalModos();
+    pintarEstadoModalModos();
+  }
+}
+
+async function confirmarModos() {
+  if (!store || !yo || !ronda || modalModosGuardando) return;
+  const sel = leerSeleccionModal();
+  modalModosGuardando = true;
+  modalModosError = "";
+  pintarEstadoModalModos();
+  try {
+    const datos = await guardarModosRonda(store, { guestId: yo, modos: sel });
+    ronda = { ...ronda, ...datos };
+  } catch (e) {
+    modalModosGuardando = false;
+    modalModosError = e.message || "No se pudieron guardar los modos.";
+    pintarEstadoModalModos();
+    return;
+  }
+  modalModosGuardando = false;
+  cerrarModalModos();
+  ui.error = "";
+  pintar();
+  try {
+    const genteActual = { ...gente, [yo]: { ...(gente[yo] || {}) } };
+    await verificarInicio(store, { gente: genteActual, ronda });
+  } catch (e) {
+    ui.error = e.message || "No se pudo verificar el inicio de la ronda.";
+    pintar();
+  }
 }
 
 function tablerosHtml(misTableros) {
@@ -99,7 +240,8 @@ function juegoTableroHtml(misTableros, rn, fueraHtml) {
   const abierto = !!(a && a.abierto);
   const yaReclamo = abierto && (a.reclamos || []).some((x) => x.boardId === t.id);
   const modosRonda = (ronda && ronda.modos) || {};
-  const ganados = Object.keys(modosRonda).filter((k) => modosRonda[k]);
+  const activosRonda = modosActivosDe(ronda);
+  const ganados = Object.keys(modosRonda).filter((k) => modosRonda[k] && activosRonda.includes(k));
   const ganadosHtml = ganados.length
     ? `<p class="micro">Ya ganados: ${ganados.map(etiquetaModo).join(", ")}.</p>`
     : "";
@@ -291,6 +433,7 @@ async function autoReclamar() {
   const anuncio = ronda.anuncio;
   const abierto = !!(anuncio && anuncio.abierto);
   const modosGanados = ronda.modos || {};
+  const activos = modosActivosDe(ronda);
   let primero = null;
   for (const t of lista) {
     const previo = abierto ? (anuncio.reclamos || []).find((x) => x.boardId === t.id) : null;
@@ -298,7 +441,7 @@ async function autoReclamar() {
     const analisis = analizarTablero(t, ronda.cantadas);
     if (abierto && anuncio.absoluto && !analisis.absoluto) continue;
     const yaReclamados = previo ? (previo.modos || []) : [];
-    const disponibles = analisis.modos.filter((m) => !modosGanados[m] && !yaReclamados.includes(m));
+    const disponibles = analisis.modos.filter((m) => activos.includes(m) && !modosGanados[m] && !yaReclamados.includes(m));
     if (!analisis.absoluto && !disponibles.length) continue;
     try {
       const res = await reclamarLoteria(store, { guestId: yo, boardId: t.id });
@@ -351,6 +494,7 @@ async function reclamar() {
     res = await reclamarLoteria(store, { guestId: yo, boardId: t.id });
   });
   if (res && res.claim) mostrarReclamo(res.claim);
+  else if (ui.error) avisoJuego(ui.error);
 }
 
 function mostrarReclamo(claim) {
@@ -359,9 +503,9 @@ function mostrarReclamo(claim) {
   const texto = document.getElementById("ganeTexto");
   if (!modal || !titulo || !texto) return;
   const modos = (claim.modos || []).map(etiquetaModo).join(" + ");
-  titulo.textContent = claim.absoluto ? "¡Lotería absoluta!" : "¡Lotería!";
+  titulo.textContent = claim.absoluto ? "¡Llena!" : "¡Lotería!";
   texto.textContent = claim.absoluto
-    ? "Completaste la tabla. Esperando el cierre del mando para el monto."
+    ? "Completaste la Llena. Esperando el cierre del mando para el monto."
     : `${modos ? modos + ". " : ""}Reclamo válido. Esperando el cierre del mando para el monto.`;
   modal.hidden = false;
   const ok = document.getElementById("ganeOk");
@@ -386,14 +530,14 @@ function mostrarGaneSiToca() {
     const solo = a.resultado.motivo === "solo";
     titulo.textContent = solo
       ? "¡Ganaste el pozo!"
-      : ganador.absoluto ? "¡Ganaste el absoluto!" : "¡Ganaste!";
+      : ganador.absoluto ? "¡Ganaste la Llena!" : "¡Ganaste!";
     texto.textContent = solo
       ? `No quedaron más jugadores en la apuesta. Recibiste ${fmtNum(ganador.total)} SC. La ronda terminó.`
       : `${modos ? modos + ". " : ""}Recibiste ${fmtNum(ganador.total)} SC.${ganador.absoluto ? " La ronda terminó." : " Tu tabla sigue en juego."}`;
   } else {
     const modos = (anulado.modos || []).map(etiquetaModo).join(" + ");
-    titulo.textContent = "El absoluto se impuso";
-    texto.textContent = `${modos ? "Tu reclamo de " + modos + " no se pagó. " : ""}Alguien completó la tabla en esa carta.`;
+    titulo.textContent = "La Llena se impuso";
+    texto.textContent = `${modos ? "Tu reclamo de " + modos + " no se pagó. " : ""}Alguien completó la Llena en esa carta.`;
   }
 
   modal.hidden = false;
@@ -712,6 +856,7 @@ function pintar() {
   const rn = rondaN();
   const fase = estado.fase || FASES.ESPERA;
   const enPrep = fase === FASES.ESPERA || fase === FASES.PREPARACION;
+  const esAdmin = esEncargado();
   enJuegoActual = fase === FASES.JUEGO && !g.fuera;
   const anuncio = ronda && ronda.anuncio;
   anuncioAbierto = !!(anuncio && anuncio.abierto);
@@ -753,6 +898,16 @@ function pintar() {
         <div class="ficha"><span>Listos</span><b>${resumen.listosN}/${resumen.conTabla.length}</b></div>
       </div>
       ${errorHtml}
+    </section>`;
+
+  const modosSeccion = `
+    <section class="panel">
+      <div class="lista-cabecera">
+        <h2>Modos de la ronda</h2>
+        ${esAdmin && enPrep && !ronda.terminada ? `<button class="btn btn-chico" type="button" data-accion="elegir-modos" ${ui.ocupado ? "disabled" : ""}>${modosListos(ronda) ? "Cambiar modos" : "Elegir modos"}</button>` : ""}
+      </div>
+      <div class="modos-caja">${resumenModosHtml(ronda, { fase, pendiente: modoPendienteTexto() })}</div>
+      ${esAdmin && enPrep && !ronda.terminada ? `<p class="micro">Los modos se pueden cambiar hasta que empiece la cuenta regresiva. La Llena siempre se juega.</p>` : ""}
     </section>`;
 
   const tablerosSeccion = `
@@ -814,7 +969,7 @@ function pintar() {
   const conTableros =
     (fase === FASES.ESPERA || fase === FASES.PREPARACION || fase === FASES.CUENTA || g.fuera) &&
     fase !== FASES.TERMINADA && fase !== FASES.GANADOR;
-  app.innerHTML = cabecera + vista + (conTableros ? tablerosSeccion : "") + `
+  app.innerHTML = cabecera + modosSeccion + vista + (conTableros ? tablerosSeccion : "") + `
     <p class="pie"><a href="index.html" data-accion="cambiar">No soy yo</a></p>`;
   if (scrollPrevio) {
     const z = document.querySelector(".zoom-marco");
@@ -825,13 +980,11 @@ function pintar() {
   }
 
   const btnMando = document.getElementById("btnMandoFlotante");
-  if (btnMando) {
-    const esAdmin = !!(estado && estado.adminId && estado.adminId === yo);
-    btnMando.hidden = !esAdmin;
-  }
+  if (btnMando) btnMando.hidden = !esAdmin;
   actualizarAvisoMando();
 
   programarCuenta();
+  actualizarModalModos();
   mostrarGaneSiToca();
 }
 
@@ -882,6 +1035,7 @@ app.addEventListener("click", (e) => {
   else if (a === "tablero-prev") cambiarTablero(-1);
   else if (a === "tablero-next") cambiarTablero(1);
   else if (a === "loteria") reclamar();
+  else if (a === "elegir-modos") abrirModalModos(true);
 });
 
 app.addEventListener("input", (e) => {
@@ -956,6 +1110,17 @@ if (overlayCarta) {
 const btnCerrarMensaje = document.getElementById("btnCerrarMensaje");
 if (btnCerrarMensaje) btnCerrarMensaje.addEventListener("click", cerrarMensajeTele);
 
+const opcionesModos = document.getElementById("modosOpciones");
+if (opcionesModos) {
+  opcionesModos.addEventListener("change", () => {
+    modalModosError = "";
+    pintarEstadoModalModos();
+    pintarResumenModalModos();
+  });
+}
+const btnModosConfirmar = document.getElementById("modosConfirmar");
+if (btnModosConfirmar) btnModosConfirmar.addEventListener("click", confirmarModos);
+
 cuandoLotListo((detalle) => {
   store = detalle.store;
   if (!yo) {
@@ -997,6 +1162,7 @@ cuandoLotError(() => {
   if (aviso) aviso.hidden = true;
   const btnMando = document.getElementById("btnMandoFlotante");
   if (btnMando) btnMando.hidden = true;
+  cerrarModalModos();
   if (cartaTimerJuego) {
     clearInterval(cartaTimerJuego);
     cartaTimerJuego = null;

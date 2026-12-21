@@ -16,13 +16,14 @@ const CARTAS = Array.from({ length: TOTAL_CARTAS }, (_, i) => {
 });
 
 const MODOS = [
-  { id: "linea", nombre: "Línea", detalle: "Una fila o una columna completa." },
+  { id: "linea", nombre: "Chorro", detalle: "Una fila o una columna completa." },
   { id: "esquina", nombre: "Esquina", detalle: "Las cuatro esquinas." },
   { id: "tache", nombre: "Tache", detalle: "Las dos diagonales completas." },
   { id: "marco", nombre: "Marco", detalle: "Todas las casillas del borde." }
 ];
 
 const ORDEN_MODOS = ["linea", "esquina", "tache", "marco"];
+const NOMBRE_LLENA = "Llena";
 
 const AJUSTES_POR_DEFECTO = {
   saldoInicial: 1000,
@@ -83,6 +84,115 @@ function patronesDe(modo) {
   return PATRONES[modo] || [];
 }
 
+/* ---------- modos elegidos por ronda y prorrateo ---------- */
+
+function normalizarModos(lista) {
+  const set = new Set(Array.isArray(lista) ? lista : []);
+  return ORDEN_MODOS.filter((id) => set.has(id));
+}
+
+/* Devuelve la lista elegida, o null si la ronda todavía no tiene modos confirmados.
+   Una lista vacía es válida: solo se juega la Llena. */
+function seleccionModos(ronda) {
+  if (!ronda || !Array.isArray(ronda.modosElegidos)) return null;
+  return normalizarModos(ronda.modosElegidos);
+}
+
+function modosListos(ronda) {
+  return !!(ronda && Array.isArray(ronda.modosElegidos));
+}
+
+/* Para cálculo de premios: una ronda anterior sin el campo se juega con los cuatro modos. */
+function modosActivosDe(ronda) {
+  const sel = seleccionModos(ronda);
+  return sel === null ? ORDEN_MODOS.slice() : sel;
+}
+
+/* Reparte el 100 % entre los modos elegidos y la Llena según sus pesos.
+   Cada modo se redondea a entero y la Llena absorbe el ajuste. */
+function prorratearPorcentajes(porcentajesBase, modosElegidos) {
+  const p = porcentajesBase || AJUSTES_POR_DEFECTO.porcentajes;
+  const elegidos = normalizarModos(modosElegidos);
+  const pesos = elegidos.map((id) => Math.max(0, Number(p[id]) || 0));
+  const pesoLlena = Math.max(0, Number(p.absoluto) || 0);
+  const total = pesos.reduce((s, n) => s + n, 0) + pesoLlena;
+  const salida = {};
+  if (total <= 0) {
+    salida.absoluto = 100;
+    return salida;
+  }
+  let sumaModos = 0;
+  elegidos.forEach((id, i) => {
+    const pct = pesos[i] > 0 ? Math.round(pesos[i] / total * 100) : 0;
+    salida[id] = pct;
+    sumaModos += pct;
+  });
+  salida.absoluto = Math.max(0, 100 - sumaModos);
+  return salida;
+}
+
+function porcentajesDeRonda(ronda) {
+  const base = (ronda && ronda.porcentajes) || AJUSTES_POR_DEFECTO.porcentajes;
+  return prorratearPorcentajes(base, modosActivosDe(ronda));
+}
+
+function pozoOriginalDeRonda(ronda) {
+  const base = Number(ronda && ronda.pozoBase);
+  if (base > 0) return base;
+  return Number(ronda && ronda.pozo) || 0;
+}
+
+/* Filas de premios para una selección: modos activos y la Llena al final.
+   El monto de la Llena es lo que queda del pozo cuando se cobran todos los modos. */
+function montosDeModos(porcentajesBase, seleccion, base) {
+  const pct = prorratearPorcentajes(porcentajesBase, seleccion);
+  const elegidos = normalizarModos(seleccion);
+  const pozo = Math.max(0, Number(base) || 0);
+  const filas = [];
+  let pagado = 0;
+  for (const modo of MODOS) {
+    if (!elegidos.includes(modo.id)) continue;
+    const porcentaje = Number(pct[modo.id]) || 0;
+    const monto = Math.floor(pozo * porcentaje / 100);
+    pagado += monto;
+    filas.push({ id: modo.id, nombre: modo.nombre, porcentaje, monto });
+  }
+  filas.push({
+    id: "absoluto",
+    nombre: NOMBRE_LLENA,
+    porcentaje: Number(pct.absoluto) || 0,
+    monto: Math.max(0, pozo - pagado)
+  });
+  return filas;
+}
+
+function montosDeRonda(ronda) {
+  const base = (ronda && ronda.porcentajes) || AJUSTES_POR_DEFECTO.porcentajes;
+  return montosDeModos(base, modosActivosDe(ronda), pozoOriginalDeRonda(ronda));
+}
+
+/* ---------- presentación de modos y montos ---------- */
+
+function filaModoHtml(fila) {
+  return `<div class="modo-fila" data-modo="${esc(fila.id)}">
+    <span class="modo-nombre">${esc(fila.nombre)}</span>
+    <span class="modo-pct">${Number(fila.porcentaje) || 0} %</span>
+    <b class="modo-monto">${fmtNum(fila.monto)} SC</b>
+  </div>`;
+}
+
+/* Resumen de los modos activos con su porcentaje y su monto.
+   Mientras no estén confirmados, muestra el aviso de pendiente.
+   En fases ya iniciadas, una ronda sin el campo se muestra como los cuatro modos. */
+function resumenModosHtml(ronda, { pendiente = "Los modos están por definirse.", fase = "" } = {}) {
+  if (!ronda) return "";
+  const enMarcha = !!fase && fase !== FASES.ESPERA && fase !== FASES.PREPARACION;
+  if (!modosListos(ronda) && !enMarcha) {
+    return `<p class="micro modos-pendiente">${esc(pendiente)}</p>`;
+  }
+  return montosDeRonda(ronda).map(filaModoHtml).join("");
+}
+
 function barajar(lista) {
   const copia = lista.slice();
   for (let i = copia.length - 1; i > 0; i--) {
@@ -138,8 +248,8 @@ function claveNombre(nombre) {
     .replace(/^-+|-+$/g, "") || "invitado";
 }
 
-/* La suma de los cuatro modos más el absoluto debe ser 100
-   y cada modo debe valer menos que el absoluto. */
+/* La suma de los cuatro modos más la Llena debe ser 100
+   y cada modo debe valer menos que la Llena. */
 function validarPorcentajes(porcentajes) {
   const p = porcentajes || {};
   const absoluto = Number(p.absoluto) || 0;

@@ -38,11 +38,10 @@ function vitrinaDeMando() {
 }
 
 function soyAdmin() {
-  const adminId = estado && estado.adminId;
-  if (!adminId) return true;
-  if (!genteListo) return adminId === yo;
-  if (!gente[adminId]) return true;
-  return adminId === yo;
+  if (!estado || !estado.adminId || !yo) return false;
+  if (!genteListo) return false;
+  if (!gente[estado.adminId]) return false;
+  return estado.adminId === yo;
 }
 
 function nombreAdmin() {
@@ -297,9 +296,12 @@ function pintar() {
   const avisoAdmin = $("#mandoAdminAviso");
   if (avisoAdmin) {
     avisoAdmin.hidden = adminOk;
+    const nombre = nombreAdmin();
     avisoAdmin.textContent = adminOk
       ? ""
-      : `El mando lo tiene ${nombreAdmin() || "otro jugador"}. Pídele al organizador que te lo asigne.`;
+      : nombre
+        ? `La encargada o el encargado es ${nombre}. Solo su celular puede controlar el mando; el panel sirve de respaldo.`
+        : "No hay encargado asignado. El organizador debe asignarlo en el panel.";
   }
 
   $$("[data-dentro]").forEach((el) => { el.textContent = dentro; });
@@ -310,6 +312,29 @@ function pintar() {
 
   const bet = $("#betMando");
   if (bet) bet.textContent = textoApuesta(apuestaDeRonda(), gente) || "Sin apuesta.";
+
+  const cajaModos = $("#modosMando");
+  if (cajaModos) {
+    const fase = (estado && estado.fase) || "";
+    cajaModos.innerHTML = resumenModosHtml(ronda, {
+      fase,
+      pendiente: "Los modos de esta ronda están por definirse."
+    });
+  }
+  const notaModos = $("#notaModosMando");
+  if (notaModos) {
+    const faseM = (estado && estado.fase) || "";
+    const enPrepM = faseM === FASES.ESPERA || faseM === FASES.PREPARACION;
+    if (!ronda || !modosListos(ronda)) {
+      notaModos.textContent = adminOk && enPrepM
+        ? "Elige los modos en tu celular, en la pantalla de juego. Se pueden cambiar hasta que empiece la cuenta regresiva."
+        : "Los modos los elige el encargado en su celular antes de la cuenta regresiva.";
+    } else if (enPrepM && !(ronda && ronda.terminada)) {
+      notaModos.textContent = "Ya quedaron elegidos. Se pueden cambiar en tu celular hasta que empiece la cuenta regresiva.";
+    } else {
+      notaModos.textContent = "Así se reparte el pozo original de esta ronda.";
+    }
+  }
 
   const url = $("#urlMando");
   if (url) url.textContent = urlEntrada();
@@ -346,8 +371,11 @@ function pintar() {
       ? `Pasar turno de ${(gente[a.turno] && gente[a.turno].nombre) || "jugador"}`
       : "Pasar turno";
   }
+  const adminIdValido = !!(estado && estado.adminId && gente[estado.adminId]);
   const btnForzar = $("#btnForzarInicio");
-  if (btnForzar) btnForzar.disabled = !enPrep || activa || !resumen.conTabla.length;
+  if (btnForzar) {
+    btnForzar.disabled = !enPrep || activa || !resumen.conTabla.length || !adminIdValido || !modosListos(ronda);
+  }
 
   const terminada = !!(ronda && ronda.terminada) || (estado && estado.fase === FASES.TERMINADA);
   const juegoTerminado = !!(estado && estado.juegoTerminado);
@@ -435,7 +463,7 @@ function pintar() {
       const n = res ? (res.ganadores || []).length : 0;
       reclamo.textContent = `Reclamo de Lotería en curso.${n ? " " + n + " mesa(s)." : ""} Quita el anuncio para pagar.`;
     } else if (pagado) {
-      reclamo.textContent = "El ganador absoluto ya se pagó. Quita el mensaje para seguir.";
+      reclamo.textContent = "La Llena ya se pagó. Quita el mensaje para seguir.";
     } else {
       reclamo.textContent = "";
     }

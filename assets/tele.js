@@ -207,6 +207,22 @@ function iniciarFuegos(duracion = 4500) {
   bucle();
 }
 
+function pintarModosTele() {
+  const caja = document.getElementById("teleModos");
+  const cont = document.getElementById("modosTele");
+  if (!caja || !cont) return;
+  if (!ronda || !estado || estado.qrVisible) {
+    caja.hidden = true;
+    return;
+  }
+  const fase = estado.fase || "";
+  caja.hidden = false;
+  cont.innerHTML = resumenModosHtml(ronda, {
+    fase,
+    pendiente: "Los modos están por definirse."
+  });
+}
+
 function pintarAnuncio() {
   const cont = document.getElementById("anuncioGanador");
   if (!cont) return;
@@ -223,11 +239,11 @@ function pintarAnuncio() {
   if (!kicker || !titulo || !detalle || !pie) return;
 
   const solo = res.motivo === "solo";
-  kicker.textContent = res.absoluto ? "Ganador absoluto" : "Lotería";
+  kicker.textContent = res.absoluto ? "Ganador de la Llena" : "Lotería";
   titulo.textContent = solo
     ? "¡Ganó todo el pozo!"
     : res.absoluto
-      ? "¡Tabla completa!"
+      ? "¡Llena!"
       : `¡${(res.ganadores || []).length === 1 ? "Ganador" : "Ganadores"}!`;
 
   const partes = [];
@@ -244,10 +260,10 @@ function pintarAnuncio() {
     if (res.absoluto && (res.ganadores || []).length) {
       const pctAbs = res.modosNuevos && res.modosNuevos.absoluto ? res.modosNuevos.absoluto.porcentaje : "";
       const quienes = res.ganadores.map((g) => `${esc(g.nombre)} <b>${fmtNum(g.total)} SC</b>`).join(" · ");
-      partes.push(`<p><span class="modo">Tabla completa</span> ${pctAbs !== "" ? `<span class="pct">${pctAbs} %</span>` : ""} — ${quienes}</p>`);
+      partes.push(`<p><span class="modo">Llena</span> ${pctAbs !== "" ? `<span class="pct">${pctAbs} %</span>` : ""} — ${quienes}</p>`);
     }
     if (res.anulados && res.anulados.length) {
-      partes.push(`<p class="anulados">El absoluto se impuso: ${res.anulados.map((x) => esc(x.nombre)).join(", ")} no cobran su modo.</p>`);
+      partes.push(`<p class="anulados">La Llena se impuso: ${res.anulados.map((x) => esc(x.nombre)).join(", ")} no cobran su modo.</p>`);
     }
   }
   detalle.innerHTML = partes.join("");
@@ -552,6 +568,7 @@ function pintar() {
   programarTimerCarta();
   programarTimerVitrina();
   asegurarBarajaTele();
+  pintarModosTele();
   pintarAnuncio();
 }
 
@@ -593,4 +610,6 @@ cuandoLotError(() => {
   if (anuncio) anuncio.hidden = true;
   const ranking = document.getElementById("rankingTele");
   if (ranking) ranking.hidden = true;
+  const modos = document.getElementById("teleModos");
+  if (modos) modos.hidden = true;
 });

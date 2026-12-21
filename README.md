@@ -14,10 +14,10 @@ Juego familiar de lotería mexicana con cartas personalizadas, SnowCoins y parti
 | Archivo | Para qué sirve |
 | --- | --- |
 | `index.html` | Entrada de los invitados. |
-| `juego.html` | Celular de cada jugador. |
-| `mando.html` | Control de la partida: cartas, QR y administración. |
+| `juego.html` | Celular de cada jugador; el del encargado elige los modos de cada ronda. |
+| `mando.html` | Control de la partida en el celular del encargado: cartas, QR y administración. |
 | `tele.html` | Pantalla grande conectada por HDMI. |
-| `panel.html` | Panel de respaldo en la computadora. |
+| `panel.html` | Panel de respaldo en la computadora: invitados, encargado, ajustes y controles de respaldo. |
 | `assets/nucleo.js` | Conexión con Firestore. |
 | `assets/datos.js` | Cartas, modos y reglas base. |
 | `assets/base.js` | Arranque y prueba de conexión. |

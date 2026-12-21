@@ -262,6 +262,7 @@ async function nuevaRonda(store) {
     modoCarta: (r && r.modoCarta) || "manual",
     segundosCarta: segundosDeCarta(r),
     proximaCartaEn: 0,
+    modosElegidos: null,
     creada: Date.now()
   });
   batch.set(db.collection(COL.estado).doc("principal"), {
@@ -289,8 +290,22 @@ async function comenzarJuego(store) {
   const max = Number((ajustes && ajustes.maxTablas) || AJUSTES_POR_DEFECTO.maxTablas);
 
   const r = await store.getDoc(COL.ronda, "principal");
+  const estadoActual = await store.getDoc(COL.estado, "principal");
   const tabSnap = await db.collection(COL.tableros).get();
   const genteSnap = await db.collection(COL.gente).get();
+  const invitados = genteSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const ids = invitados.map((g) => g.id);
+  let adminId = estadoActual && estadoActual.adminId && ids.includes(estadoActual.adminId)
+    ? estadoActual.adminId
+    : null;
+  if (!adminId) {
+    const fredy = invitados.find((g) => claveNombre(g.nombre) === "fredy");
+    const primero = invitados.slice().sort((a, b) =>
+      (Number(a.creado) || 0) - (Number(b.creado) || 0) ||
+      String(a.nombre || "").localeCompare(String(b.nombre || ""), "es", { sensitivity: "base" })
+    )[0];
+    adminId = (fredy && fredy.id) || (primero && primero.id) || null;
+  }
   const batch = db.batch();
   tabSnap.forEach((d) => batch.delete(d.ref));
   batch.delete(db.collection(COL.apuestas).doc("principal"));
@@ -318,6 +333,7 @@ async function comenzarJuego(store) {
     modoCarta: (r && r.modoCarta) || "manual",
     segundosCarta: segundosDeCarta(r),
     proximaCartaEn: 0,
+    modosElegidos: null,
     creada: Date.now()
   });
   batch.set(db.collection(COL.estado).doc("principal"), {
@@ -327,7 +343,7 @@ async function comenzarJuego(store) {
     juegoTerminado: false,
     mostrarRanking: false,
     vitrina: VITRINA_APAGADA,
-    adminId: null,
+    adminId,
     cuentaHasta: firebase.firestore.FieldValue.delete(),
     inicioCuenta: firebase.firestore.FieldValue.delete(),
     inicioJuego: firebase.firestore.FieldValue.delete(),

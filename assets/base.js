@@ -73,6 +73,7 @@ function cuandoLotError(fn) {
           precioTabla: Number((ajustes && ajustes.precioTabla) || AJUSTES_POR_DEFECTO.precioTabla),
           porcentajes: (ajustes && ajustes.porcentajes) || AJUSTES_POR_DEFECTO.porcentajes,
           maxTablas: Number((ajustes && ajustes.maxTablas) || AJUSTES_POR_DEFECTO.maxTablas),
+          modosElegidos: null,
           creada: Date.now()
         });
       }

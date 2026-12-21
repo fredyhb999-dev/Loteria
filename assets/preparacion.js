@@ -686,6 +686,38 @@ async function cerrarApuestaForzada(store) {
   });
 }
 
+/* ---------- modos de la ronda ---------- */
+
+async function guardarModosRonda(store, { guestId, modos }) {
+  const db = store.db;
+  const refRonda = db.collection(COL.ronda).doc("principal");
+  const refEstado = db.collection(COL.estado).doc("principal");
+  const refGente = db.collection(COL.gente).doc(guestId);
+
+  return db.runTransaction(async (t) => {
+    const rSnap = await t.get(refRonda);
+    const eSnap = await t.get(refEstado);
+    const gSnap = await t.get(refGente);
+    if (!rSnap.exists || !eSnap.exists) throw new Error("La ronda no está lista.");
+    if (!gSnap.exists) throw new Error("No encontramos tu registro.");
+    const e = eSnap.data();
+    const r = rSnap.data();
+    if (e.adminId !== guestId) throw new Error("Solo el encargado puede elegir los modos de la ronda.");
+    if (e.fase !== FASES.ESPERA && e.fase !== FASES.PREPARACION) {
+      throw new Error("Los modos ya quedaron bloqueados para esta ronda.");
+    }
+    if (r.terminada) throw new Error("La ronda ya terminó.");
+
+    const datos = {
+      modosElegidos: normalizarModos(modos),
+      modosElegidosPor: guestId,
+      modosElegidosEn: Date.now()
+    };
+    t.set(refRonda, datos, { merge: true });
+    return datos;
+  });
+}
+
 /* ---------- salir, iniciar y avanzar ---------- */
 
 async function salirDeRonda(store, { guestId, motivo = "no-juego" }) {
@@ -707,6 +739,12 @@ async function verificarInicio(store, { gente, ronda }) {
   const estado = await store.getDoc(COL.estado, "principal");
   if (!estado || (estado.fase !== FASES.ESPERA && estado.fase !== FASES.PREPARACION)) {
     return { iniciado: false };
+  }
+  if (!estado.adminId || !gente || !gente[estado.adminId]) {
+    return { iniciado: false, motivo: "sin-encargado" };
+  }
+  if (!modosListos(ronda)) {
+    return { iniciado: false, motivo: "sin-modos" };
   }
   const rondaN = Number(ronda.n) || 1;
   const apuesta = await store.getDoc(COL.apuestas, "principal");
@@ -743,6 +781,12 @@ async function forzarInicio(store, { gente, ronda }) {
   if (!estado || (estado.fase !== FASES.ESPERA && estado.fase !== FASES.PREPARACION)) {
     throw new Error("La ronda ya comenzó.");
   }
+  if (!estado.adminId || !gente || !gente[estado.adminId]) {
+    throw new Error("Asigna un encargado antes de iniciar la ronda.");
+  }
+  if (!modosListos(ronda)) {
+    throw new Error("El encargado todavía no ha confirmado los modos de la ronda.");
+  }
   const rondaN = Number(ronda.n) || 1;
   const apuesta = await store.getDoc(COL.apuestas, "principal");
   if (apuestaActiva(apuesta) && Number(apuesta.ronda) === rondaN) {
@@ -769,14 +813,24 @@ async function forzarInicio(store, { gente, ronda }) {
 }
 
 async function avanzarCuenta(store) {
-  const estado = await store.getDoc(COL.estado, "principal");
-  if (!estado || estado.fase !== FASES.CUENTA) return false;
-  if (Date.now() < (Number(estado.cuentaHasta) || 0)) return false;
-  const res = await store.txDoc(COL.estado, "principal", (actual) => {
-    if (actual.fase !== FASES.CUENTA) return null;
-    return { fase: FASES.JUEGO, inicioJuego: Date.now(), vitrina: VITRINA_APAGADA };
-  }, true);
-  return !!res;
+  const db = store.db;
+  const refEstado = db.collection(COL.estado).doc("principal");
+  const refRonda = db.collection(COL.ronda).doc("principal");
+  return db.runTransaction(async (t) => {
+    const eSnap = await t.get(refEstado);
+    if (!eSnap.exists) return false;
+    const e = eSnap.data();
+    if (e.fase !== FASES.CUENTA) return false;
+    if (Date.now() < (Number(e.cuentaHasta) || 0)) return false;
+    const rSnap = await t.get(refRonda);
+    const r = rSnap.exists ? rSnap.data() : {};
+    const pozo = Number(r.pozo) || 0;
+    t.set(refEstado, { fase: FASES.JUEGO, inicioJuego: Date.now(), vitrina: VITRINA_APAGADA }, { merge: true });
+    if (!(Number(r.pozoBase) > 0) && pozo > 0) {
+      t.set(refRonda, { pozoBase: pozo }, { merge: true });
+    }
+    return true;
+  });
 }
 
 /* ---------- baraja ---------- */

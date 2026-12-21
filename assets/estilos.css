@@ -565,3 +565,49 @@ a{color:var(--oro-2)}
 }
 .ranking-tele-fila span:first-child{color:var(--oro-2);font-weight:800}
 .ranking-tele-fila small{color:rgba(246,236,217,.55);font-size:.75em;white-space:nowrap}
+
+/* ---------- modos de la ronda ---------- */
+.modos-caja{display:flex;flex-direction:column;gap:6px}
+.modo-fila{
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;
+  padding:7px 10px;border:1px solid rgba(216,168,78,.2);border-radius:10px;background:rgba(0,0,0,.2);
+  font-size:.82rem;
+}
+.modo-nombre{font-weight:800;color:var(--crema);overflow-wrap:anywhere}
+.modo-pct{
+  border:1px solid rgba(216,168,78,.4);border-radius:999px;padding:1px 8px;
+  font-size:.7rem;font-weight:800;color:var(--oro-2);white-space:nowrap;
+}
+.modo-monto{color:var(--oro-2);font-size:.82rem;white-space:nowrap}
+.modo-fila[data-modo="absoluto"]{border-color:rgba(216,168,78,.45);background:rgba(216,168,78,.1)}
+.modo-fila[data-modo="absoluto"] .modo-nombre{color:var(--oro-2)}
+.modos-pendiente{margin:0}
+.modos-opciones{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.modo-opcion{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;
+  border:1px solid rgba(216,168,78,.25);border-radius:12px;background:rgba(0,0,0,.2);
+  cursor:pointer;
+}
+.modo-opcion:has(input:checked){border-color:var(--oro);background:rgba(216,168,78,.12)}
+.modo-opcion input{width:18px;height:18px;accent-color:var(--oro);flex:none;margin:0}
+.modo-opcion-texto{display:flex;flex-direction:column;min-width:0}
+.modo-opcion-texto b{font-size:.9rem;color:var(--crema)}
+.modo-opcion-texto small{font-size:.72rem;color:rgba(246,236,217,.58)}
+.modos-caja-modal{width:min(100%,460px);max-height:92dvh;overflow:auto}
+.modos-caja-modal .kicker{margin-top:12px}
+.modos-caja-modal #modosConfirmar{margin-top:12px}
+.modos-error{color:#ffb4a8;margin:8px 0 0}
+#modosError[hidden]{display:none}
+.tele-modos{
+  position:fixed;left:clamp(16px,3vw,42px);bottom:clamp(86px,12vh,118px);z-index:7;
+  width:min(27vw,330px);padding:12px 14px;border-radius:16px;
+  background:rgba(6,22,29,.92);border:1px solid rgba(216,168,78,.45);
+  box-shadow:0 12px 30px rgba(0,0,0,.4);
+}
+.tele-modos .kicker{margin-bottom:8px}
+.tele-modos .modo-fila{font-size:clamp(.7rem,1.05vw,.9rem);padding:5px 8px}
+.tele-modos .modo-monto{font-size:1em}
+@media (max-width:900px){
+  .tele-modos{left:14px;bottom:74px;width:auto;right:14px;max-width:320px;padding:8px 10px}
+  .tele-modos .modo-fila{padding:4px 7px}
+}

@@ -51,6 +51,20 @@
   </div>
 </div>
 
+<div id="modalModos" class="modal" hidden>
+  <div class="modal-caja modos-caja-modal" role="dialog" aria-modal="true" aria-labelledby="modosTitulo">
+    <p class="kicker" id="modosKicker">Modos de la ronda</p>
+    <h2 id="modosTitulo">¿Qué se juega esta ronda?</h2>
+    <p class="micro">Marca los modos que se juegan. La Llena siempre se juega y se lleva lo que queda del pozo.</p>
+    <div id="modosOpciones" class="modos-opciones"></div>
+    <p class="kicker" id="modosResumenTitulo">Así se reparte el pozo</p>
+    <div id="modosResumen" class="modos-caja"></div>
+    <p class="micro" id="modosAyuda">Si no marcas ninguno, la ronda se juega solo por la Llena. Puedes cambiar la selección hasta que empiece la cuenta regresiva.</p>
+    <p id="modosError" class="micro modos-error" role="alert" hidden></p>
+    <button id="modosConfirmar" class="btn oro btn-ancho" type="button">Confirmar modos</button>
+  </div>
+</div>
+
 <a id="btnMandoFlotante" class="btn oro btn-flotante" href="mando.html" hidden>Mando</a>
 
 <div id="avisoMando" class="aviso-mando" hidden>

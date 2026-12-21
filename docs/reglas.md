@@ -12,7 +12,7 @@
 
 - Una ronda abarca la baraja completa.
 - Agotar la baraja no termina la ronda: habilita el botón «Volver a barajear», que revuelve las 40 cartas y sigue el juego.
-- La ronda termina por un ganador absoluto, cuando la apuesta deja a un solo jugador o cuando en el panel o en el mando se oprime «Terminar ronda».
+- La ronda termina al completarse la Llena, cuando la apuesta deja a un solo jugador o cuando en el panel o en el mando se oprime «Terminar ronda».
 
 ## 3. Tablas
 
@@ -38,7 +38,7 @@
 - Al cerrar la apuesta:
   - Con dos o más jugadores que aceptaron el monto final, se descuenta a cada uno en ese momento y el dinero entra al pozo.
   - Si solo queda uno, la apuesta se cancela, no se descuenta nada y ese jugador se lleva todo el pozo; la ronda termina y la tele lo anuncia.
-- El pozo no se paga automáticamente al ganar un modo: se cobra al reclamarlo o al ganar el absoluto. La única excepción es el jugador que se queda solo en la apuesta.
+- El pozo no se paga automáticamente al ganar un modo: se cobra al reclamarlo o al completar la Llena. La única excepción es el jugador que se queda solo en la apuesta.
 - Quien rechaza pierde el dinero de sus tablas, que se queda en el pozo, y no juega esa ronda.
 
 ## 5. Preparación e inicio
@@ -50,8 +50,16 @@
 - Los que entraron pero no compraron tabla quedan fuera cuando empieza la ronda, con su aviso.
 - Quien rechazó una apuesta queda fuera y tampoco bloquea el inicio para los demás.
 - Cuando todos los jugadores conectados con tabla están listos, se avisa y empieza una cuenta regresiva de 5 segundos en un recuadro sobre el fondo, con el reloj a la izquierda y el número a la derecha.
-- El panel asigna el mando a un solo jugador que ya entró. Mientras lo tenga, solo su celular controla el mando; el organizador puede cambiarlo o quitarlo.
-- El encargado recibe un aviso flotante cuando hay un mensaje en la tele (reclamo, ranking o el mensaje del ganador absoluto ya pagado) y puede cerrarlo desde su celular.
+- El encargado es obligatorio y se elige entre los invitados registrados; al principio queda Fredy. El panel permite asignarlo o transferirlo a otro invitado, aunque todavía no haya entrado. Si el encargado se quita de la lista de invitados, hay que asignar otro.
+- El encargado se identifica por su registro de invitado, no por quien tenga abierto el panel. Solo su celular controla el mando; el panel de la computadora sirve de respaldo y sus botones siguen activos.
+- En cada ronda, antes de la cuenta regresiva, el celular del encargado muestra un recuadro para elegir los modos que se juegan: Chorro, Esquina, Tache y Marco. La Llena no se elige: siempre se juega.
+- El recuadro se abre solo en el celular del encargado cuando la ronda todavía no tiene modos confirmados, y se puede volver a abrir con «Elegir modos» o «Cambiar modos» hasta que empiece la cuenta regresiva. Cuando empieza la cuenta regresiva, los modos quedan bloqueados.
+- Se puede confirmar sin marcar ningún modo: en ese caso la ronda se juega solo por la Llena.
+- El recuadro muestra en vivo el porcentaje entero y los SnowCoins que le tocarían a cada modo elegido y a la Llena, según el pozo actual.
+- No hay cuenta regresiva ni «Forzar inicio» sin un encargado válido y sin modos confirmados. Si el encargado no ha entrado, la ronda no empieza; cuando entra, le aparece el recuadro.
+- Al comenzar una ronda nueva, los modos se reinician y el encargado debe elegirlos otra vez. «Comenzar juego» conserva al encargado válido.
+- El celular de cada jugador, el mando y la tele muestran los modos activos con su porcentaje y su monto en SnowCoins, incluida la Llena. Durante la preparación los montos cambian con el pozo; cuando empieza la cuenta regresiva quedan fijos sobre el pozo original de la ronda.
+- El encargado recibe un aviso flotante cuando hay un mensaje en la tele (reclamo, ranking o el mensaje de la Llena ya pagada) y puede cerrarlo desde su celular.
 - El encargado tiene un botón flotante «Mando» en su celular desde que se le asigna, en cualquier fase y modo, para preparar todo antes de empezar. El mando y el panel tienen un enlace para volver a jugar.
 
 ## 6. El juego
@@ -69,53 +77,56 @@
 - El zoom tiene cuatro pasos: tres acercamientos y el regreso al 100 %. Con zoom se puede mover por la tabla.
 - Con el zoom al 100 %, un deslizamiento cambia de tabla en forma de carrusel, incluida la vuelta de la última a la primera.
 - Se pueden marcar como máximo 3 cartas que todavía no han salido, sumando todas las tablas del jugador en la ronda. Ese límite es por ronda y no se recupera aunque las cartas después salgan. Al intentar marcar otra sin salir, el celular avisa «Esa carta no ha salido» y no la marca. La verificación al gritar «Lotería» sigue detectando errores y trampas.
-- Al terminar la ronda, sea por ganador absoluto, porque la apuesta dejó a un solo jugador o por «Terminar ronda», las tablas dejan de mostrarse en los celulares.
+- Al terminar la ronda, sea por una Llena, porque la apuesta dejó a un solo jugador o por «Terminar ronda», las tablas dejan de mostrarse en los celulares.
 
 ## 7. Ganadores
 
 Los modos de la tabla son:
 
-- **Línea**: cualquier fila o columna completa. Las diagonales no cuentan.
+- **Chorro**: cualquier fila o columna completa. Las diagonales no cuentan.
 - **Esquina**: las cuatro esquinas.
 - **Tache**: las dos diagonales completas, 8 casillas.
 - **Marco**: todas las casillas del borde, 12 casillas.
-- **Tabla completa**: las 16 casillas. Es el ganador absoluto.
+- **Llena**: las 16 casillas. Es el premio mayor y siempre se juega.
 
-Cada tabla tiene su botón «Lotería». Al oprimirlo, la app verifica el modo con las cartas ya cantadas.
+En cada ronda solo se pueden reclamar los modos elegidos por el encargado; la Llena siempre está activa. Cada tabla tiene su botón «Lotería». Al oprimirlo, la app verifica los modos con las cartas ya cantadas.
 
+- Si se intenta reclamar un modo que no se juega en la ronda, el celular avisa «Ese modo no se juega en esta ronda.» o «Esos modos no se juegan en esta ronda.». Si la tabla también cumple un modo activo o la Llena, se reclama eso.
 - Cada modo se puede ganar una sola vez por ronda. Al ganarse, se desactiva para todos.
 - Los reclamos de una carta siguen abiertos hasta que se quita el anuncio o se pasa a la siguiente carta.
 - Mientras el reclamo está abierto, los demás pueden seguir marcando y reclamar con otra tabla; el primer reclamo no bloquea a los demás.
 - El jugador que reclama ve en su celular, al instante, los modos que ganó; el monto se confirma cuando el mando cierra el reclamo.
 - Si dos o más reclaman el mismo modo en la misma carta, el premio se divide en partes iguales.
 - Si una persona reclama dos modos, se le pagan los dos.
-- Si en esa carta alguien logra el absoluto, el absoluto manda: no se paga ningún modo de esa carta y se avisa en la tele y en los celulares.
-- Si dos logran el absoluto en la misma carta, el resto del pozo se divide entre ellos.
-- El ganador absoluto termina la ronda.
+- Si en esa carta alguien logra la Llena, la Llena manda: no se paga ningún modo de esa carta y se avisa en la tele y en los celulares.
+- Si dos logran la Llena en la misma carta, el resto del pozo se divide entre ellos.
+- Al completar la Llena, la ronda termina.
 
 ## 8. Premios
 
-- En el panel se define el porcentaje de cada modo y del absoluto.
-- Los cuatro modos más el absoluto deben sumar exactamente 100 %.
-- Cada modo debe valer menos que el absoluto.
-- Cada ganador de modo recibe su porcentaje del pozo original, no de lo que quede después de otros pagos.
-- El absoluto recibe el resto del pozo, incluidos los modos que nadie reclamó.
+- En el panel se define el porcentaje base de cada modo y de la Llena.
+- Los cuatro modos más la Llena deben sumar exactamente 100 %, y cada modo debe valer menos que la Llena.
+- En cada ronda, los porcentajes base de los modos elegidos y de la Llena se reparten de nuevo para sumar 100 %: cada modo se redondea a número entero y la Llena absorbe el ajuste del redondeo.
+- Los porcentajes que resultan se aplican sobre el pozo original de la ronda, es decir, el que había al empezar la cuenta regresiva.
+- Cada ganador de modo recibe su porcentaje entero del pozo original, no de lo que quede después de otros pagos.
+- La Llena recibe todo lo que queda del pozo, incluidos los modos no elegidos, los que nadie reclamó y la diferencia del redondeo.
 - Los premios se suman al saldo en el momento de ganar.
 
 ## 9. Cierres y reinicios
 
 - **Terminar ronda**: muestra el pozo, pide confirmación, avisa en la tele y en los celulares y devuelve lo que quede del pozo en proporción a lo que puso cada quien en esa ronda. Las tablas guardadas de esa ronda se borran.
-- **Nueva ronda**: empieza la siguiente sin devolver los saldos a 1000. Se conservan saldos, premios y las tablas guardadas de quienes quedaron fuera; las tablas de quienes jugaron se consumen.
+- **Nueva ronda**: empieza la siguiente sin devolver los saldos a 1000. Se conservan saldos, premios y las tablas guardadas de quienes quedaron fuera; las tablas de quienes jugaron se consumen. Los modos se reinician y el encargado los elige de nuevo.
 - **Terminar juego**: cierra todo y muestra el ranking por los premios ganados durante la noche. Si se oprime a media ronda, primero devuelve el pozo activo en proporción y luego muestra el ranking.
-- **Comenzar juego**: borra la partida anterior, devuelve los saldos a 1000 y conserva solo la lista de invitados y la configuración.
+- **Comenzar juego**: borra la partida anterior, devuelve los saldos a 1000 y conserva solo la lista de invitados, la configuración y el encargado válido.
 - **Ranking**: se abre en el celular y en la tele con el botón del panel o del mando; al volver a oprimir, se quita en ambos. Solo muestra a quienes ganaron premios.
 
 ## 10. Panel y mando
 
 - El mando tiene dos pestañas: **Juego** y **Control**.
-- **Juego**: mostrar u ocultar el QR en cualquier momento (también con la partida en curso), carta siguiente, carta anterior, quitar anuncio (cierra el reclamo o quita el mensaje del ganador absoluto ya pagado) y volver a barajear.
+- **Juego**: mostrar u ocultar el QR en cualquier momento (también con la partida en curso), carta siguiente, carta anterior, quitar anuncio (cierra el reclamo o quita el mensaje de la Llena ya pagada) y volver a barajear.
 - **Control**: sacar jugador, ajustar SnowCoins, terminar ronda, nueva ronda, terminar juego, comenzar juego y ranking.
-- El panel de la computadora tiene las mismas acciones de control y sirve de respaldo.
+- El panel de la computadora tiene las mismas acciones de control y sirve de respaldo; sus botones siguen activos aunque el mando esté en el celular del encargado.
+- El panel muestra en solo lectura los modos elegidos para la ronda, con su porcentaje y su monto. También permite asignar o transferir el encargado.
 - El panel elige el **reverso de las cartas**, del Reverso 1 al Reverso 5. La tele y el mando lo aplican al guardar; el mando no tiene selector. Los archivos están en `assets/reversos/reverso1.jpg` a `reverso5.jpg`.
 - Las acciones delicadas piden confirmación. «Comenzar juego» pide doble confirmación.
 - **Ajustar SnowCoins**: se elige al jugador de una lista y se escribe cuánto sumar o restar. Es privado, no se anuncia a los demás, no entra al pozo y no cuenta como premio para el ranking. No se puede usar mientras hay una apuesta en curso.
