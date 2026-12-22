@@ -300,6 +300,46 @@ if ("speechSynthesis" in window) {
 const btnSonido = document.getElementById("btnSonido");
 if (btnSonido) btnSonido.addEventListener("click", activarSonido);
 
+function pantallaCompletaActiva() {
+  return !!(document.fullscreenElement || document.webkitFullscreenElement);
+}
+
+function pintarBotonPantallaCompleta() {
+  const b = document.getElementById("btnPantallaCompleta");
+  if (!b) return;
+  const activa = pantallaCompletaActiva();
+  b.setAttribute("aria-pressed", activa ? "true" : "false");
+  b.setAttribute("aria-label", activa ? "Salir de pantalla completa" : "Pantalla completa");
+  const texto = b.querySelector(".pantalla-texto");
+  if (texto) texto.textContent = activa ? "Salir de pantalla completa" : "Pantalla completa";
+}
+
+async function alternarPantallaCompleta() {
+  try {
+    if (pantallaCompletaActiva()) {
+      const salir = document.exitFullscreen || document.webkitExitFullscreen;
+      if (salir) await salir.call(document);
+    } else {
+      const raiz = document.documentElement;
+      const entrar = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
+      if (entrar) await entrar.call(raiz);
+    }
+  } catch (e) {}
+  pintarBotonPantallaCompleta();
+}
+
+const btnPantallaCompleta = document.getElementById("btnPantallaCompleta");
+if (btnPantallaCompleta) {
+  const raiz = document.documentElement;
+  if (raiz.requestFullscreen || raiz.webkitRequestFullscreen) {
+    btnPantallaCompleta.hidden = false;
+    btnPantallaCompleta.addEventListener("click", alternarPantallaCompleta);
+    document.addEventListener("fullscreenchange", pintarBotonPantallaCompleta);
+    document.addEventListener("webkitfullscreenchange", pintarBotonPantallaCompleta);
+    pintarBotonPantallaCompleta();
+  }
+}
+
 function urlEntrada() {
   return new URL("index.html", location.href).href;
 }

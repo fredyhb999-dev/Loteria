@@ -169,6 +169,11 @@ a{color:var(--oro-2)}
   background:linear-gradient(180deg,rgba(3,14,20,.82),transparent);
 }
 .tele-top .brand small{display:none}
+.btn-pantalla-completa .pantalla-icono{flex:none}
+@media (max-width:720px){
+  .btn-pantalla-completa{padding:7px 10px}
+  .btn-pantalla-completa .pantalla-texto{display:none}
+}
 .tele-marco{position:fixed;top:clamp(64px,9vh,110px);right:clamp(16px,3vw,42px);z-index:4}
 .baraja-reverso{
   width:clamp(64px,8vw,118px);aspect-ratio:840/1102;object-fit:cover;border-radius:10px;

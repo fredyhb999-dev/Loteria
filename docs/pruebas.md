@@ -5,7 +5,7 @@
 - La laptop con la tele y el panel abiertos; el mando se usa en el celular del encargado.
 - Un celular en la misma red, o el proyecto publicado en GitHub Pages.
 - Si vas a probar en local, abre la tele con la IP de la laptop, por ejemplo `http://192.168.1.50:8080/tele.html`, para que el QR apunte a esa dirección.
-- En la tele, oprime **Activar sonido**.
+- En la tele, oprime **Activar sonido**. Si quieres que ocupe todo el monitor, oprime **Pantalla completa**.
 
 ## Prueba de una ronda
 
@@ -50,6 +50,12 @@
 4. **Mando**: con una carta a la vista, oprime **Pausar tiempo**. La cuenta debe detenerse en la tele y en el mando; espera unos segundos y oprime **Reanudar tiempo**. La carta debe salir cuando se cumpla el tiempo que faltaba.
 5. **Reclamo de un modo**: con el paso por tiempo, gana un modo y oprime **Quitar anuncio** en el mando. La siguiente carta debe salir enseguida, sin volver a contar el tiempo de la carta anterior.
 6. **Manual**: cambia de nuevo a **Manual** y confirma que se habilitan «Siguiente» y «Anterior».
+
+## Prueba de pantalla completa en la tele
+
+1. **Tele**: oprime **Pantalla completa**. La tele debe ocupar todo el monitor sin las barras del navegador y el botón debe cambiar a **Salir de pantalla completa**.
+2. **Salir**: oprime **Salir de pantalla completa** o la tecla Esc; la tele debe volver a la ventana normal y el botón debe decir **Pantalla completa** otra vez.
+3. **Celular**: si el navegador del celular no permite pantalla completa, el botón no debe aparecer.
 
 ## Prueba de rimas y voz
 

@@ -78,6 +78,7 @@
 - Mientras hay un reclamo en pantalla, el reloj queda detenido. Al cerrar el anuncio de un modo ganado, si la ronda continúa, sale enseguida la siguiente carta y empieza su cuenta nueva.
 - Si se acaba la baraja, el reloj se detiene; al volver a barajear, arranca de nuevo.
 - La tele muestra la baraja en la esquina superior derecha, la carta que sale, la animación y el pozo. El recuadro de modos de la ronda va abajo a la derecha, el mensaje de la apuesta va arriba de ese recuadro y la cuenta regresiva va arriba de la carta.
+- La tele tiene un botón «Pantalla completa» en la barra superior para quitar las barras del navegador y aprovechar todo el monitor. Al volver a oprimirlo o con la tecla Esc se regresa a la ventana normal. Si el navegador no permite pantalla completa, el botón no se muestra.
 - Cuando termina la ronda por la Llena, por una apuesta que deja a un solo jugador o por «Terminar ronda», después de quitar el mensaje de ganador la tele queda limpia: se ocultan la última carta, el recuadro de modos, el mensaje de la apuesta y el pie de la ronda, como si no hubiera partida en curso. La vitrina y el ranking se siguen mostrando si están activos.
 - La tele lee la rima de cada carta con la voz del navegador, si la rima está escrita.
 - En el celular, un toque marca la carta y otro la desmarca.
