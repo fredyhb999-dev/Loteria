@@ -66,6 +66,27 @@
 </div>
 
 <a id="btnMandoFlotante" class="btn oro btn-flotante" href="mando.html" hidden>Mando</a>
+<button id="btnGuiaFlotante" class="btn btn-flotante btn-guia-flotante" type="button" aria-controls="guiaJuego" aria-expanded="false" hidden>Guía</button>
+
+<section id="guiaJuego" class="guia-juego" aria-label="Guía de la noche" hidden>
+  <div id="guiaPanel" class="guia-panel" hidden>
+    <div class="guia-panel-cab">
+      <div>
+        <p class="kicker" id="guiaPasoKicker">Paso 1 de 8</p>
+        <h2 id="guiaTitulo">Entrada</h2>
+      </div>
+      <button id="guiaMinimizar" class="btn btn-chico fantasma" type="button">Minimizar</button>
+    </div>
+    <div id="guiaCuerpo" class="guia-cuerpo"></div>
+  </div>
+  <div id="guiaBarra" class="guia-barra">
+    <span class="guia-barra-texto">
+      <b id="guiaBarraTitulo">Paso 1/8 · Entrada</b>
+      <small id="guiaBarraResumen"></small>
+    </span>
+    <button id="guiaDesplegar" class="btn btn-chico oro" type="button" aria-controls="guiaPanel" aria-expanded="false">Abrir panel</button>
+  </div>
+</section>
 
 <div id="avisoMando" class="aviso-mando" hidden>
   <span>Hay un mensaje en la tele.</span>
@@ -81,6 +102,8 @@
 <script src="assets/base.js"></script>
 <script src="assets/preparacion.js"></script>
 <script src="assets/ganadores.js"></script>
+<script src="assets/control.js"></script>
 <script src="assets/juego.js"></script>
+<script src="assets/guia.js"></script>
 </body>
 </html>

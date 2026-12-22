@@ -85,6 +85,14 @@
 3. **Limpiar marcas**: con la partida en espera o terminada, oprime **Limpiar marcas** en el panel y confirma. Todos deben quedar como «No ha entrado» salvo los que sigan con la app abierta, que vuelven a aparecer «En línea»; los saldos, premios y tablas no deben cambiar. El botón debe estar desactivado con una apuesta en curso, un anuncio abierto o la partida en cuenta regresiva o en juego.
 4. **Nueva ronda**: al empezar una ronda nueva deben quedar limpias las marcas de «ya entró», «listo» y «fuera»; los celulares que siguen abiertos vuelven a aparecer «En línea».
 
+## Prueba de la guía del encargado
+
+1. **Botón y visibilidad**: en el celular del encargado debe aparecer el botón flotante «Guía» encima del de «Mando», y «Mando» debe seguir abriendo el mando clásico. Asigna el encargado a otro celular: «Guía» debe desaparecer del anterior y aparecer en el nuevo.
+2. **Minimizar y cerrar**: durante la partida, con una tabla marcada, zoom y desplazamiento, abre «Guía», pulsa «Minimizar» y luego «Abrir panel». La barra debe seguir mostrando el paso actual y la tabla debe conservar marcas, zoom y desplazamiento. Cierra la guía desde «Guía» y vuelve a abrirla.
+3. **Preparación**: recorre con la guía Entrada, Tablas, Confirmar que ya están todos, Apuestas, Listos, Inicio y Partida. Debe avanzar sola al entrar invitados, comprar tablas, confirmar, apostar, marcar «Jugar» y empezar la cuenta. Prueba una llegada tarde y una tabla comprada después de confirmar: la guía debe avisar y pedir confirmar otra vez. Si nadie apuesta y marcan «Jugar», debe pasar sola a Listos y a Inicio; con «Forzar inicio» deben quedar fuera los que no estén listos.
+4. **Partida**: en modo manual usa «Siguiente carta» y «Anterior» desde la guía y revisa que la tele y tu pantalla respondan igual que con el mando. Con un reclamo abierto, «Quitar anuncio» debe pedir confirmación y pagar. En modo por tiempo, «Pausar tiempo» y «Reanudar tiempo» deben detener y seguir la cuenta en la tele. Al agotar las 40 cartas debe aparecer «Volver a barajear» y pedir confirmación.
+5. **Cierre**: al terminar la ronda, la guía debe pasar a Cierre. Prueba «Quitar anuncio» si quedó un reclamo o el mensaje de la Llena, «Empezar ronda» con la siguiente, «Mostrar ranking» y «Ocultar ranking», «Terminar juego» y «Comenzar juego nuevo» con su doble confirmación. Revisa que los enlaces «Abrir mando clásico» y «Abrir panel» sigan disponibles.
+
 ## Qué revisar
 
 - Que el celular entre con su nombre y su saldo.

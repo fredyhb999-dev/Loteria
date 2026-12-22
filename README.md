@@ -14,14 +14,14 @@ Juego familiar de lotería mexicana con cartas personalizadas, SnowCoins y parti
 | Archivo | Para qué sirve |
 | --- | --- |
 | `index.html` | Entrada de los invitados. |
-| `juego.html` | Celular de cada jugador; el del encargado elige los modos de cada ronda. |
+| `juego.html` | Celular de cada jugador; el del encargado elige los modos de cada ronda y tiene la guía opcional de la noche. |
 | `mando.html` | Control de la partida en el celular del encargado: cartas, QR y administración. |
 | `tele.html` | Pantalla grande conectada por HDMI. |
 | `panel.html` | Panel de respaldo en la computadora: invitados, encargado, ajustes y controles de respaldo. |
 | `assets/nucleo.js` | Conexión con Firestore. |
 | `assets/datos.js` | Cartas, modos y reglas base. |
 | `assets/base.js` | Arranque y prueba de conexión. |
-| `assets/entrada.js`, `panel.js`, `mando.js`, `tele.js`, `juego.js`, `preparacion.js`, `ganadores.js`, `control.js` | Lógica de cada pantalla, de la ronda, de los premios y de los controles. |
+| `assets/entrada.js`, `panel.js`, `mando.js`, `tele.js`, `juego.js`, `guia.js`, `preparacion.js`, `ganadores.js`, `control.js` | Lógica de cada pantalla, de la ronda, de los premios, de los controles y de la guía del encargado. |
 | `assets/rimas1.json`, `assets/rimas2.json` | Rima de cada carta, en dos versiones. |
 | `firestore.rules` | Reglas de Firestore del proyecto. |
 | `docs/reglas.md` | Reglas completas del juego. |

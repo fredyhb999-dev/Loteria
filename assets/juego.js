@@ -1008,6 +1008,7 @@ function pintar() {
   programarCuenta();
   actualizarModalModos();
   mostrarGaneSiToca();
+  if (typeof window.actualizarGuiaJuego === "function") window.actualizarGuiaJuego();
 }
 
 app.addEventListener("click", (e) => {

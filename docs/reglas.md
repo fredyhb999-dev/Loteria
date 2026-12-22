@@ -66,12 +66,13 @@
 - En el recuadro de modos, un modo con el reclamo abierto se marca «Ganado»; cuando el reclamo se cierra y se paga, cambia a «Pagado». Si la Llena está reclamada, solo la Llena se marca «Ganado» y los demás modos de esa carta no se marcan.
 - El encargado recibe un aviso flotante cuando hay un mensaje en la tele (reclamo, ranking o el mensaje de la Llena ya pagada) y puede cerrarlo desde su celular.
 - El encargado tiene un botón flotante «Mando» en su celular desde que se le asigna, en cualquier fase y modo, para preparar todo antes de empezar. El mando y el panel tienen un enlace para volver a jugar.
+- El encargado tiene además un botón flotante «Guía» encima de «Mando», visible solo en su celular y mientras siga siendo encargado. Abre una guía opcional que acompaña la noche paso a paso sin cambiar reglas ni bloquear a nadie: Entrada, Tablas, Confirmar que ya están todos, Apuestas, Listos, Inicio, Partida y Cierre. La guía sigue el estado real, avisa de excepciones (llegadas tarde, tablas compradas tarde, «Jugar» antes de tiempo, reclamos, baraja agotada) y usa las mismas acciones y confirmaciones del mando y del panel. Se puede minimizar a una barra con el paso actual o cerrar sin recargar ni perder la mesa, el zoom ni el desplazamiento. El botón «Mando», el mando clásico y el panel siguen funcionando igual como respaldo, y la guía tiene enlaces a ambos.
 
 ## 6. El juego
 
 - El paso de cartas se elige en el panel o en el mando: **Manual** o **Por tiempo**. Se puede dejar configurado aun con la partida terminada; la siguiente partida lo conserva.
 - Sin partida activa, el panel o el mando pueden mostrar las cartas en la tele (vitrina). Van en orden barajeado, dicen su rima y respetan el paso de cartas: manual o por tiempo. Al empezar la partida se apagan y la baraja se vuelve a barajear.
-- En modo manual, el encargado saca cada carta con «Siguiente».
+- En modo manual, el encargado saca cada carta con «Siguiente». En la pantalla de juego del encargado, la guía ofrece «Siguiente carta», «Anterior» y «Quitar anuncio»; en modo por tiempo ofrece «Pausar tiempo» o «Reanudar tiempo» y «Quitar anuncio»; cuando se agota la baraja aparece «Volver a barajear».
 - En modo por tiempo se eligen de 10 a 180 segundos (30 por defecto). La tele muestra el tiempo restante arriba de la carta y saca la siguiente carta sola; «Siguiente» y «Anterior» se desactivan.
 - En modo por tiempo, el mando tiene un botón «Pausar tiempo» junto a la carta para detener la cuenta entre cartas. Al oprimir «Reanudar tiempo», la cuenta sigue con los segundos que faltaban. La tele muestra «Tiempo en pausa».
 - Mientras hay un reclamo en pantalla, el reloj queda detenido. Al cerrar el anuncio de un modo ganado, si la ronda continúa, sale enseguida la siguiente carta y empieza su cuenta nueva.
@@ -127,6 +128,7 @@ En cada ronda solo se pueden reclamar los modos elegidos por el encargado; la Ll
 - **Terminar juego**: cierra todo y muestra el ranking por los premios ganados durante la noche. Si se oprime a media ronda, primero devuelve el pozo activo en proporción y luego muestra el ranking.
 - **Comenzar juego**: borra la partida anterior, devuelve los saldos a 1000 y conserva solo la lista de invitados, la configuración y el encargado válido.
 - **Ranking**: se abre en el celular y en la tele con el botón del panel o del mando; al volver a oprimir, se quita en ambos. Solo muestra a quienes ganaron premios.
+- La guía de la pantalla de juego del encargado también ofrece las acciones de cierre: quitar el anuncio, terminar ronda, empezar la siguiente ronda, mostrar u ocultar el ranking, terminar juego y comenzar juego nuevo, con las mismas confirmaciones del mando y del panel.
 
 ## 10. Panel y mando
 
