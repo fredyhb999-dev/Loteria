@@ -63,6 +63,36 @@ function topeApuesta(gente, ids) {
   return saldos.length ? Math.min(...saldos) : 0;
 }
 
+function presentesEnRonda(gente) {
+  return jugadoresEnRonda(gente).filter((g) => !g.listo).map((g) => g.id);
+}
+
+function pendientesDeEntrada(gente, rondaN) {
+  return Object.entries(gente || {})
+    .map(([id, g]) => ({ id, ...g }))
+    .filter((g) => !g.fuera && (!g.entro || !tieneTabla(g, rondaN)))
+    .sort((a, b) => String(a.nombre || "").localeCompare(String(b.nombre || ""), "es", { sensitivity: "base" }));
+}
+
+function estadoConfirmacionApuesta(ronda, gente, rondaN, adminId) {
+  const c = ronda && ronda.apuestaConfirmada;
+  if (!c || !Array.isArray(c.ids) || !c.por || c.por !== adminId || Number(c.ronda) !== Number(rondaN)) {
+    return { ok: false, motivo: "sin-confirmar", ids: [], nuevos: [] };
+  }
+  const presentes = new Set(Array.isArray(c.presentes) ? c.presentes : []);
+  const idsConf = new Set(c.ids);
+  const elegibles = elegiblesApuesta(gente, rondaN);
+  const nuevos = [];
+  for (const id of presentesEnRonda(gente)) {
+    if (!presentes.has(id) && !nuevos.includes(id)) nuevos.push(id);
+  }
+  for (const id of elegibles) {
+    if (!idsConf.has(id) && !nuevos.includes(id)) nuevos.push(id);
+  }
+  if (nuevos.length) return { ok: false, motivo: "nuevos", ids: c.ids, nuevos };
+  return { ok: true, motivo: "ok", ids: c.ids, nuevos: [], confirmadaEn: Number(c.en) || 0 };
+}
+
 function resumenListos(gente, rondaN) {
   const jugadores = jugadoresEnRonda(gente);
   const conTabla = jugadores.filter((g) => tieneTabla(g, rondaN));
@@ -207,6 +237,55 @@ async function marcarListo(store, { guestId, ronda }) {
 
 /* ---------- apuestas ---------- */
 
+async function confirmarApuesta(store, { guestId, ids, presentes }) {
+  const db = store.db;
+  const refAp = db.collection(COL.apuestas).doc("principal");
+  const refRonda = db.collection(COL.ronda).doc("principal");
+  const refEstado = db.collection(COL.estado).doc("principal");
+
+  return db.runTransaction(async (t) => {
+    const aSnap = await t.get(refAp);
+    const rSnap = await t.get(refRonda);
+    const eSnap = await t.get(refEstado);
+    if (!rSnap.exists || !eSnap.exists) throw new Error("La ronda no está lista.");
+    const r = rSnap.data();
+    const e = eSnap.data();
+    const rondaN = Number(r.n) || 1;
+
+    if (e.fase !== FASES.ESPERA && e.fase !== FASES.PREPARACION) throw new Error("La ronda ya comenzó.");
+    if (r.terminada) throw new Error("La ronda ya terminó.");
+    if (!e.adminId || e.adminId !== guestId) throw new Error("Solo el encargado puede confirmar que ya están todos.");
+
+    if (aSnap.exists && Number(aSnap.data().ronda) === rondaN) {
+      const previa = aSnap.data();
+      const puedeReintentar = previa.estado === APUESTA.CANCELADA && previa.motivoCierre === "preparacion";
+      if (!puedeReintentar) throw new Error("La apuesta de esta ronda ya se hizo o está en curso.");
+    }
+
+    const validos = [];
+    for (const id of [...new Set(ids || [])]) {
+      const s = await t.get(db.collection(COL.gente).doc(id));
+      if (!s.exists) continue;
+      const g = s.data();
+      if (g.fuera || g.listo || !tieneTabla(g, rondaN)) continue;
+      validos.push(id);
+    }
+    if (validos.length < 2) throw new Error("Se necesitan al menos dos jugadores con tabla para habilitar la apuesta.");
+
+    const datos = {
+      apuestaConfirmada: {
+        por: guestId,
+        ronda: rondaN,
+        en: Date.now(),
+        ids: validos,
+        presentes: [...new Set(presentes || [])]
+      }
+    };
+    t.set(refRonda, datos, { merge: true });
+    return datos.apuestaConfirmada;
+  });
+}
+
 async function prepararApuesta(store, { proponente, elegibles }) {
   const ids = [...new Set(elegibles || [])];
   const db = store.db;
@@ -226,6 +305,15 @@ async function prepararApuesta(store, { proponente, elegibles }) {
     if (e.fase !== FASES.ESPERA && e.fase !== FASES.PREPARACION) throw new Error("La ronda ya comenzó.");
     if (!ids.includes(proponente)) throw new Error("Necesitas al menos una tabla para apostar.");
     if (ids.length < 2) throw new Error("Se necesitan al menos dos jugadores con tabla.");
+
+    const conf = r.apuestaConfirmada;
+    if (!conf || !Array.isArray(conf.ids) || !e.adminId || conf.por !== e.adminId || Number(conf.ronda) !== rondaN) {
+      throw new Error("El encargado debe confirmar primero que ya están todos.");
+    }
+    const confirmados = new Set(conf.ids);
+    if (!ids.every((id) => confirmados.has(id))) {
+      throw new Error("Llegó alguien nuevo; el encargado debe confirmar de nuevo que ya están todos.");
+    }
 
     if (aSnap.exists && Number(aSnap.data().ronda) === rondaN) {
       const previa = aSnap.data();
@@ -934,7 +1022,9 @@ async function volverABarajear(store) {
       vista: -1,
       ciclo: (Number(r.ciclo) || 1) + 1,
       cartaEn: ahora,
-      proximaCartaEn: r.modoCarta === "tiempo" ? ahora : 0
+      proximaCartaEn: r.modoCarta === "tiempo" ? ahora : 0,
+      cartaPausada: false,
+      restanteCartaMs: 0
     };
   });
 }
@@ -971,7 +1061,9 @@ async function guardarModoCarta(store, { modo, segundos }) {
       modoCarta: modoN,
       segundosCarta: guardados,
       minutosCarta: firebase.firestore.FieldValue.delete(),
-      proximaCartaEn
+      proximaCartaEn,
+      cartaPausada: false,
+      restanteCartaMs: 0
     }, { merge: true });
     return { modo: modoN, segundos: guardados, proximaCartaEn };
   });
@@ -992,6 +1084,7 @@ async function avanzarPorTiempo(store) {
     if (r.modoCarta !== "tiempo") return null;
     if (r.terminada) return null;
     if (r.anuncio && r.anuncio.abierto) return null;
+    if (r.cartaPausada) return null;
 
     const segundos = segundosDeCarta(r);
     const ahora = Date.now();
@@ -1022,5 +1115,41 @@ async function avanzarPorTiempo(store) {
     }
     t.set(refRonda, salida, { merge: true });
     return salida;
+  });
+}
+
+async function pausarCarta(store, { pausado }) {
+  const db = store.db;
+  const refRonda = db.collection(COL.ronda).doc("principal");
+  const refEstado = db.collection(COL.estado).doc("principal");
+
+  return db.runTransaction(async (t) => {
+    const rSnap = await t.get(refRonda);
+    const eSnap = await t.get(refEstado);
+    if (!rSnap.exists || !eSnap.exists) throw new Error("La ronda no está lista.");
+    const r = rSnap.data();
+    const e = eSnap.data();
+    if (e.fase !== FASES.JUEGO) throw new Error("La partida no está en juego.");
+    if (r.modoCarta !== "tiempo") throw new Error("El paso por tiempo no está activo.");
+    if (r.terminada) throw new Error("La ronda ya terminó.");
+
+    const ahora = Date.now();
+    if (pausado) {
+      if (r.cartaPausada) return { pausada: true, restanteMs: Number(r.restanteCartaMs) || 0 };
+      if (r.anuncio && r.anuncio.abierto) throw new Error("Hay un reclamo abierto; espera a cerrarlo.");
+      const restanteMs = Math.max(0, (Number(r.proximaCartaEn) || 0) - ahora);
+      t.set(refRonda, { cartaPausada: true, restanteCartaMs: restanteMs }, { merge: true });
+      return { pausada: true, restanteMs };
+    }
+
+    if (!r.cartaPausada) return { pausada: false, restanteMs: 0 };
+    const restanteMs = Math.max(0, Number(r.restanteCartaMs) || 0);
+    const proximaCartaEn = ahora + restanteMs;
+    t.set(refRonda, {
+      cartaPausada: false,
+      restanteCartaMs: 0,
+      proximaCartaEn
+    }, { merge: true });
+    return { pausada: false, restanteMs, proximaCartaEn };
   });
 }

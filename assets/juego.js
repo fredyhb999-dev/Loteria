@@ -663,7 +663,7 @@ async function enviarSubida() {
   });
 }
 
-function betHtml({ g, rondaN: rn, elegibles, tope }) {
+function betHtml({ g, rondaN: rn, elegibles, tope, confirmacion }) {
   const a = apuesta && Number(apuesta.ronda) === rn ? apuesta : null;
   const nombre = (id) => (gente && gente[id] && gente[id].nombre) || "Alguien";
 
@@ -774,6 +774,16 @@ function betHtml({ g, rondaN: rn, elegibles, tope }) {
         <p class="micro">No hay saldo suficiente entre los jugadores para apostar.</p>
       </div>`;
   }
+  if (!confirmacion || !confirmacion.ok) {
+    const textoConf = confirmacion && confirmacion.motivo === "nuevos"
+      ? "Llegó alguien nuevo. El encargado debe confirmar de nuevo que ya están todos para poder apostar."
+      : "Todavía no se puede apostar: el encargado debe confirmar que ya entraron todos los que van a jugar.";
+    return `
+      <div class="apuesta-caja">
+        <p class="kicker">Apuesta de la ronda</p>
+        <p class="micro">${textoConf}</p>
+      </div>`;
+  }
 
   return `
     <div class="apuesta-caja">
@@ -869,6 +879,7 @@ function pintar() {
   const betActiva = betDeRonda && apuestaActiva(apuesta);
   const elegibles = elegiblesApuesta(gente, rn);
   const tope = topeApuesta(gente, elegibles);
+  const confApuesta = estadoConfirmacionApuesta(ronda, gente, rn, estado && estado.adminId);
 
   const puedeComprar = enPrep && !g.fuera && !g.listo && !betActiva
     && misTableros.length < max && saldo >= precio && !ui.ocupado;
@@ -941,7 +952,7 @@ function pintar() {
           <button class="btn ${g.listo ? "fantasma" : "oro"} btn-ancho" type="button" data-accion="jugar" ${puedeJugar ? "" : "disabled"}>${g.listo ? "Listo, esperando" : "Jugar"}</button>
         </div>
         ${avisoSaldo}
-        ${betHtml({ g, rondaN: rn, elegibles, tope })}
+        ${betHtml({ g, rondaN: rn, elegibles, tope, confirmacion: confApuesta })}
         ${fueraHtml}
       </section>`;
   } else if (fase === FASES.CUENTA) {
@@ -1138,6 +1149,7 @@ cuandoLotListo((detalle) => {
     if (!store || !estado || !ronda || !estado.adminId || estado.adminId !== yo) return;
     if (ronda.modoCarta !== "tiempo" || estado.fase !== FASES.JUEGO) return;
     if (ronda.anuncio && ronda.anuncio.abierto) return;
+    if (ronda.cartaPausada) return;
     if (avanzandoCartaJuego) return;
     const baraja = Array.isArray(ronda.baraja) ? ronda.baraja : [];
     const indice = Number(ronda.indice) || 0;

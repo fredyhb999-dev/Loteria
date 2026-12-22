@@ -313,6 +313,45 @@ function pintar() {
   const bet = $("#betMando");
   if (bet) bet.textContent = textoApuesta(apuestaDeRonda(), gente) || "Sin apuesta.";
 
+  const aConf = apuestaDeRonda();
+  const faseConf = (estado && estado.fase) || "";
+  const enPrepConf = faseConf === FASES.ESPERA || faseConf === FASES.PREPARACION;
+  const apuestaDisponible = enPrepConf && !(ronda && ronda.terminada) && !apuestaActiva(aConf) &&
+    (!aConf || (aConf.estado === APUESTA.CANCELADA && aConf.motivoCierre === "preparacion"));
+  const confApuesta = estadoConfirmacionApuesta(ronda, gente, rondaN(), estado && estado.adminId);
+  const pendientesConf = pendientesDeEntrada(gente, rondaN());
+  const elegiblesConf = elegiblesApuesta(gente, rondaN());
+  const btnConf = $("#btnConfirmarApuestaMando");
+  const notaConf = $("#notaConfirmarApuestaMando");
+  const mostrarConf = !!(adminOk && apuestaDisponible);
+  if (btnConf) {
+    btnConf.hidden = !mostrarConf;
+    btnConf.disabled = !mostrarConf || confApuesta.ok || elegiblesConf.length < 2;
+    btnConf.textContent = confApuesta.ok ? "Ya están todos confirmados" : "Confirmar que ya están todos";
+    btnConf.classList.toggle("oro", !confApuesta.ok);
+  }
+  if (notaConf) {
+    notaConf.hidden = !mostrarConf;
+    if (mostrarConf) {
+      const nombresConf = (ids) => ids.map((id) => (gente[id] && gente[id].nombre) || "Alguien").join(", ");
+      const pendientesNombres = pendientesConf.map((g) => g.nombre).filter(Boolean);
+      let textoConf = "";
+      if (confApuesta.ok) {
+        textoConf = "Apuesta habilitada para los jugadores. Si entra alguien nuevo, se pedirá confirmar otra vez.";
+      } else if (elegiblesConf.length < 2) {
+        textoConf = "Se necesitan al menos dos jugadores con tabla para habilitar la apuesta.";
+      } else if (confApuesta.motivo === "nuevos") {
+        textoConf = `Llegó alguien nuevo (${nombresConf(confApuesta.nuevos)}). Confirma otra vez que ya están todos.`;
+      } else {
+        textoConf = "Confirma cuando ya hayan entrado y comprado tabla todos los que van a jugar.";
+      }
+      if (pendientesNombres.length) {
+        textoConf += ` Aún no entran o no tienen tabla: ${pendientesNombres.join(", ")}.`;
+      }
+      notaConf.textContent = textoConf;
+    }
+  }
+
   const cajaModos = $("#modosMando");
   if (cajaModos) {
     const fase = (estado && estado.fase) || "";
@@ -456,6 +495,21 @@ function pintar() {
   if (btnBarajear) btnBarajear.disabled = !enJuego || abierto || !baraja.length || indice < baraja.length;
   const btnQuitar = $("#btnQuitarAnuncio");
   if (btnQuitar) btnQuitar.disabled = !abierto && !pagado;
+  const pausada = !!(ronda && ronda.cartaPausada);
+  const btnPausa = $("#btnPausarTiempo");
+  const pausaInfo = $("#mandoPausaInfo");
+  const pausaVisible = !!(enJuego && modoTiempo && !abierto && !(ronda && ronda.terminada));
+  if (btnPausa) {
+    btnPausa.hidden = !pausaVisible;
+    btnPausa.disabled = !pausaVisible || !adminOk || !store;
+    btnPausa.textContent = pausada ? "Reanudar tiempo" : "Pausar tiempo";
+    btnPausa.classList.toggle("oro", pausada);
+    btnPausa.setAttribute("aria-pressed", pausada ? "true" : "false");
+  }
+  if (pausaInfo) {
+    pausaInfo.hidden = !(pausaVisible && pausada);
+    pausaInfo.textContent = pausada ? "El tiempo entre cartas está en pausa." : "";
+  }
   const reclamo = $("#mandoReclamo");
   if (reclamo) {
     if (abierto) {
@@ -567,6 +621,35 @@ async function guardarModoMando() {
   }
 }
 
+async function alternarPausaTiempo() {
+  if (!store || !ronda || !soyAdmin()) return;
+  const aviso = $("#mandoCartaAviso");
+  if (aviso) aviso.textContent = "";
+  const pausar = !ronda.cartaPausada;
+  try {
+    await pausarCarta(store, { pausado: pausar });
+    avisoControlMando(pausar ? "Tiempo en pausa." : "Tiempo reanudado.", "ok");
+  } catch (e) {
+    if (aviso) aviso.textContent = (pausar ? "No se pudo pausar: " : "No se pudo reanudar: ") + (e.message || "revisa la conexión.");
+  }
+}
+
+async function confirmarApuestaMando() {
+  if (!store || !estado || !ronda || !soyAdmin()) return;
+  const nota = $("#notaConfirmarApuestaMando");
+  try {
+    await confirmarApuesta(store, {
+      guestId: yo,
+      ids: elegiblesApuesta(gente, rondaN()),
+      presentes: presentesEnRonda(gente)
+    });
+    avisoControlMando("Apuesta habilitada para los jugadores.", "ok");
+  } catch (e) {
+    if (nota) nota.textContent = e.message || "No se pudo confirmar.";
+    avisoControlMando(e.message || "No se pudo confirmar.", "error");
+  }
+}
+
 function enlazarTabs() {
   $$("[data-pestana]").forEach((tab) => {
     tab.addEventListener("click", () => {
@@ -604,6 +687,10 @@ cuandoLotListo((detalle) => {
   if (btnBarajear) btnBarajear.addEventListener("click", barajear);
   const btnQuitar = $("#btnQuitarAnuncio");
   if (btnQuitar) btnQuitar.addEventListener("click", quitarAnuncio);
+  const btnPausa = $("#btnPausarTiempo");
+  if (btnPausa) btnPausa.addEventListener("click", alternarPausaTiempo);
+  const btnConfApuesta = $("#btnConfirmarApuestaMando");
+  if (btnConfApuesta) btnConfApuesta.addEventListener("click", confirmarApuestaMando);
   const btnVitrina = $("#btnVitrina");
   if (btnVitrina) btnVitrina.addEventListener("click", alternarVitrinaMando);
   const btnModo = $("#btnGuardarModoCartaMando");
@@ -638,6 +725,7 @@ cuandoLotListo((detalle) => {
     if (!store || !ronda || !estado || !soyAdmin()) return;
     if (ronda.modoCarta !== "tiempo" || estado.fase !== FASES.JUEGO) return;
     if (ronda.anuncio && ronda.anuncio.abierto) return;
+    if (ronda.cartaPausada) return;
     if (avanzandoCarta) return;
     const baraja = Array.isArray(ronda.baraja) ? ronda.baraja : [];
     const indice = Number(ronda.indice) || 0;
@@ -664,6 +752,7 @@ cuandoLotError(() => {
   ["btnAnterior", "btnSiguiente", "btnBarajear", "btnQuitarAnuncio",
     "btnMandoSacar", "btnMandoAjustar", "btnMandoTerminarRonda", "btnMandoTerminarJuego",
     "btnMandoNuevaRonda", "btnMandoComenzar", "btnMandoRanking",
+    "btnPausarTiempo", "btnConfirmarApuestaMando",
     "btnGuardarModoCartaMando", "modoCartaMando", "segundosCartaMando"].forEach((id) => {
     const b = document.getElementById(id);
     if (b) b.disabled = true;

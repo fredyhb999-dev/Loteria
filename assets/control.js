@@ -262,6 +262,8 @@ async function nuevaRonda(store) {
     modoCarta: (r && r.modoCarta) || "manual",
     segundosCarta: segundosDeCarta(r),
     proximaCartaEn: 0,
+    cartaPausada: false,
+    restanteCartaMs: 0,
     modosElegidos: null,
     creada: Date.now()
   });
@@ -333,6 +335,8 @@ async function comenzarJuego(store) {
     modoCarta: (r && r.modoCarta) || "manual",
     segundosCarta: segundosDeCarta(r),
     proximaCartaEn: 0,
+    cartaPausada: false,
+    restanteCartaMs: 0,
     modosElegidos: null,
     creada: Date.now()
   });

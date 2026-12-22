@@ -32,20 +32,23 @@
 
 ## Prueba de una apuesta
 
-1. Con tres celulares dentro y con tabla, en uno oprime **Apostar** y escribe el monto.
-2. Revisa que en los otros dos se desactive **Jugar** y que solo el del turno vea **Aceptar**, **Rechazar** y **Subir**.
-3. Deja que uno rechace y confirma que queda fuera y que los demás pueden seguir.
-4. Si alguien sube, revisa que todos vuelvan a decidir con el monto nuevo.
-5. Si alguien no responde, usa **Pasar turno** o **Cerrar apuesta** en el mando y verifica que los que aceptaron puedan oprimir **Jugar**.
-6. Si todos rechazan menos uno, ese jugador debe recibir todo el pozo, la ronda debe terminar y la tele debe mostrar el aviso del ganador.
+1. Con tres celulares dentro y con tabla, revisa que **Apostar** esté bloqueado mientras el encargado no haya confirmado que ya están todos.
+2. Si entra otro invitado o alguien más compra tabla, revisa que la confirmación se pierda y **Apostar** siga bloqueado hasta que el encargado oprima **Confirmar que ya están todos** en el mando o en el panel.
+3. Con la confirmación hecha, en un celular oprime **Apostar** y escribe el monto. Revisa que se incluya a todos los jugadores con tabla que no hayan oprimido **Jugar**.
+4. Revisa que en los demás se desactive **Jugar** y que solo el del turno vea **Aceptar**, **Rechazar** y **Subir**.
+5. Deja que uno rechace y confirma que queda fuera y que los demás pueden seguir.
+6. Si alguien sube, revisa que todos vuelvan a decidir con el monto nuevo.
+7. Si alguien no responde, usa **Pasar turno** o **Cerrar apuesta** en el mando y verifica que los que aceptaron puedan oprimir **Jugar**.
+8. Si todos rechazan menos uno, ese jugador debe recibir todo el pozo, la ronda debe terminar y la tele debe mostrar el aviso del ganador.
 
 ## Prueba del encargado y del paso por tiempo
 
 1. **Panel**: transfiere el encargado a otro invitado registrado, aunque no haya entrado. Revisa que el mando solo lo controle su celular y que el panel indique quién es.
 2. **Celular del encargado**: desde que se le asigna debe ver el botón flotante «Mando», en cualquier fase y modo. Cuando aparezca un reclamo, el ranking o el mensaje de la Llena ya pagada en la tele, debe salirle el aviso flotante y cerrarlo desde ahí.
-3. **Panel o mando**: cambia el paso de cartas a **Por tiempo**, elige 30 segundos y guarda. Revisa que la tele muestre el tiempo restante y que la siguiente carta salga sola.
-4. **Reclamo en pantalla**: confirma que el reloj se pausa y que al cerrar el mensaje vuelve a contar.
-5. **Manual**: cambia de nuevo a **Manual** y confirma que se habilitan «Siguiente» y «Anterior».
+3. **Panel o mando**: cambia el paso de cartas a **Por tiempo**, elige 30 segundos y guarda. Revisa que la tele muestre el tiempo restante arriba de la carta, que el recuadro de modos esté abajo a la derecha y que el mensaje de la apuesta quede arriba de ese recuadro. La siguiente carta debe salir sola.
+4. **Mando**: con una carta a la vista, oprime **Pausar tiempo**. La cuenta debe detenerse en la tele y en el mando; espera unos segundos y oprime **Reanudar tiempo**. La carta debe salir cuando se cumpla el tiempo que faltaba.
+5. **Reclamo de un modo**: con el paso por tiempo, gana un modo y oprime **Quitar anuncio** en el mando. La siguiente carta debe salir enseguida, sin volver a contar el tiempo de la carta anterior.
+6. **Manual**: cambia de nuevo a **Manual** y confirma que se habilitan «Siguiente» y «Anterior».
 
 ## Prueba de rimas y voz
 
@@ -81,3 +84,4 @@
 - Que el marcado y el zoom respondan bien al tacto.
 - Que la fanfarria y la voz suenen por la salida correcta de la laptop.
 - Que el QR se pueda mostrar y quitar cuando quieras, también con la partida en curso.
+- Que en la tele el contador de la siguiente carta quede arriba de la carta, el recuadro de modos a la derecha y el mensaje de la apuesta arriba de los modos.

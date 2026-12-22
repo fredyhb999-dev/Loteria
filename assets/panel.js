@@ -406,6 +406,48 @@ function pintar() {
     bet.textContent = textoApuesta(a, gente) || "Sin apuesta.";
   }
 
+  const aConfPanel = apuesta && Number(apuesta.ronda) === rondaN() ? apuesta : null;
+  const encargadoConf = adminActual();
+  const faseConfPanel = (estado && estado.fase) || "";
+  const enPrepConfPanel = faseConfPanel === FASES.ESPERA || faseConfPanel === FASES.PREPARACION;
+  const apuestaDisponiblePanel = enPrepConfPanel && !(ronda && ronda.terminada) && !apuestaActiva(aConfPanel) &&
+    (!aConfPanel || (aConfPanel.estado === APUESTA.CANCELADA && aConfPanel.motivoCierre === "preparacion"));
+  const confApuestaPanel = estadoConfirmacionApuesta(ronda, gente, rondaN(), estado && estado.adminId);
+  const pendientesPanel = pendientesDeEntrada(gente, rondaN());
+  const elegiblesPanel = elegiblesApuesta(gente, rondaN());
+  const btnConfPanel = $("#btnPanelConfirmarApuesta");
+  const notaConfPanel = $("#notaConfirmarApuestaPanel");
+  const mostrarConfPanel = !!(listo && apuestaDisponiblePanel);
+  if (btnConfPanel) {
+    btnConfPanel.hidden = !mostrarConfPanel;
+    btnConfPanel.disabled = !mostrarConfPanel || !encargadoConf || confApuestaPanel.ok || elegiblesPanel.length < 2;
+    btnConfPanel.textContent = confApuestaPanel.ok ? "Ya están todos confirmados" : "Confirmar que ya están todos";
+    btnConfPanel.classList.toggle("oro", !confApuestaPanel.ok);
+  }
+  if (notaConfPanel) {
+    notaConfPanel.hidden = !mostrarConfPanel;
+    if (mostrarConfPanel) {
+      const nombresConfPanel = (ids) => ids.map((id) => (gente[id] && gente[id].nombre) || "Alguien").join(", ");
+      const pendientesNombresPanel = pendientesPanel.map((g) => g.nombre).filter(Boolean);
+      let textoConfPanel = "";
+      if (!encargadoConf) {
+        textoConfPanel = "Asigna un encargado para habilitar la apuesta.";
+      } else if (confApuestaPanel.ok) {
+        textoConfPanel = "Apuesta habilitada para los jugadores. Si entra alguien nuevo, se pedirá confirmar otra vez.";
+      } else if (elegiblesPanel.length < 2) {
+        textoConfPanel = "Se necesitan al menos dos jugadores con tabla para habilitar la apuesta.";
+      } else if (confApuestaPanel.motivo === "nuevos") {
+        textoConfPanel = `Llegó alguien nuevo (${nombresConfPanel(confApuestaPanel.nuevos)}). Confirma otra vez que ya están todos.`;
+      } else {
+        textoConfPanel = "Confirma cuando ya hayan entrado y comprado tabla todos los que van a jugar.";
+      }
+      if (pendientesNombresPanel.length) {
+        textoConfPanel += ` Aún no entran o no tienen tabla: ${pendientesNombresPanel.join(", ")}.`;
+      }
+      notaConfPanel.textContent = textoConfPanel;
+    }
+  }
+
   const nota = $("#notaQRPanel");
   if (nota) {
     nota.textContent = estado && estado.qrVisible
@@ -762,6 +804,23 @@ async function pasarTurno() {
   }
 }
 
+async function confirmarApuestaPanel() {
+  if (!store || !estado || !estado.adminId || !gente[estado.adminId]) {
+    avisoControl("Asigna un encargado para habilitar la apuesta.", "error");
+    return;
+  }
+  try {
+    await confirmarApuesta(store, {
+      guestId: estado.adminId,
+      ids: elegiblesApuesta(gente, rondaN()),
+      presentes: presentesEnRonda(gente)
+    });
+    avisoControl("Apuesta habilitada para los jugadores.", "ok");
+  } catch (e) {
+    avisoControl(e.message || "No se pudo confirmar.", "error");
+  }
+}
+
 async function forzar() {
   if (!confirm("¿Iniciar ahora? Los que no estén listos quedarán fuera de la ronda.")) return;
   try {
@@ -890,6 +949,12 @@ function enlazar() {
   if (pasar && !pasar.dataset.listo) {
     pasar.dataset.listo = "1";
     pasar.addEventListener("click", pasarTurno);
+  }
+
+  const confirmarApuestaBtn = $("#btnPanelConfirmarApuesta");
+  if (confirmarApuestaBtn && !confirmarApuestaBtn.dataset.listo) {
+    confirmarApuestaBtn.dataset.listo = "1";
+    confirmarApuestaBtn.addEventListener("click", confirmarApuestaPanel);
   }
 
   const forzarBtn = $("#btnPanelForzarInicio");

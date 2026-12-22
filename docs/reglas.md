@@ -26,6 +26,8 @@
 ## 4. Apuestas
 
 - Una sola persona por ronda puede iniciar una apuesta.
+- Antes de apostar, el encargado debe oprimir «Confirmar que ya están todos» en el mando o en el panel. Mientras no lo confirme, «Apostar» está bloqueado en los celulares.
+- Si entra alguien nuevo o alguien más compra su primera tabla después de esa confirmación, la apuesta se vuelve a bloquear hasta que el encargado confirme otra vez. La confirmación se pide de nuevo en cada ronda.
 - Se oprime «Apostar» y la apuesta queda bloqueada: nadie más puede apostar y «Jugar» se desactiva hasta que la apuesta se cierre.
 - Después de oprimir «Apostar», el proponente escribe el monto y lo confirma. El máximo es el saldo más bajo entre los jugadores con tabla que siguen en la apuesta.
 - Si ese mínimo es 0, no se puede iniciar la apuesta.
@@ -67,10 +69,11 @@
 - El paso de cartas se elige en el panel o en el mando: **Manual** o **Por tiempo**. Se puede dejar configurado aun con la partida terminada; la siguiente partida lo conserva.
 - Sin partida activa, el panel o el mando pueden mostrar las cartas en la tele (vitrina). Van en orden barajeado, dicen su rima y respetan el paso de cartas: manual o por tiempo. Al empezar la partida se apagan y la baraja se vuelve a barajear.
 - En modo manual, el encargado saca cada carta con «Siguiente».
-- En modo por tiempo se eligen de 10 a 180 segundos (30 por defecto). La tele muestra el tiempo restante y saca la siguiente carta sola; «Siguiente» y «Anterior» se desactivan.
-- El reloj se pausa mientras hay un reclamo en pantalla y vuelve a contar al cerrarlo.
+- En modo por tiempo se eligen de 10 a 180 segundos (30 por defecto). La tele muestra el tiempo restante arriba de la carta y saca la siguiente carta sola; «Siguiente» y «Anterior» se desactivan.
+- En modo por tiempo, el mando tiene un botón «Pausar tiempo» junto a la carta para detener la cuenta entre cartas. Al oprimir «Reanudar tiempo», la cuenta sigue con los segundos que faltaban. La tele muestra «Tiempo en pausa».
+- Mientras hay un reclamo en pantalla, el reloj queda detenido. Al cerrar el anuncio de un modo ganado, si la ronda continúa, sale enseguida la siguiente carta y empieza su cuenta nueva.
 - Si se acaba la baraja, el reloj se detiene; al volver a barajear, arranca de nuevo.
-- La tele muestra la baraja en la esquina superior derecha, la carta que sale, la animación y el pozo.
+- La tele muestra la baraja en la esquina superior derecha, la carta que sale, la animación y el pozo. El recuadro de modos de la ronda va abajo a la derecha, el mensaje de la apuesta va arriba de ese recuadro y la cuenta regresiva va arriba de la carta.
 - La tele lee la rima de cada carta con la voz del navegador, si la rima está escrita.
 - En el celular, un toque marca la carta y otro la desmarca.
 - Mantener una carta 3 segundos la muestra a pantalla completa; otro toque regresa.
@@ -123,9 +126,9 @@ En cada ronda solo se pueden reclamar los modos elegidos por el encargado; la Ll
 ## 10. Panel y mando
 
 - El mando tiene dos pestañas: **Juego** y **Control**.
-- **Juego**: mostrar u ocultar el QR en cualquier momento (también con la partida en curso), carta siguiente, carta anterior, quitar anuncio (cierra el reclamo o quita el mensaje de la Llena ya pagada) y volver a barajear.
+- **Juego**: mostrar u ocultar el QR en cualquier momento (también con la partida en curso), carta siguiente, carta anterior, pausar o reanudar el tiempo entre cartas en modo por tiempo, confirmar que ya están todos para habilitar la apuesta, quitar anuncio (cierra el reclamo o quita el mensaje de la Llena ya pagada) y volver a barajear.
 - **Control**: sacar jugador, ajustar SnowCoins, terminar ronda, nueva ronda, terminar juego, comenzar juego y ranking.
-- El panel de la computadora tiene las mismas acciones de control y sirve de respaldo; sus botones siguen activos aunque el mando esté en el celular del encargado.
+- El panel de la computadora tiene las mismas acciones de control y sirve de respaldo; sus botones siguen activos aunque el mando esté en el celular del encargado. También permite confirmar que ya están todos para habilitar la apuesta.
 - El panel muestra en solo lectura los modos elegidos para la ronda, con su porcentaje y su monto. También permite asignar o transferir el encargado.
 - El panel elige el **reverso de las cartas**, del Reverso 1 al Reverso 5. La tele y el mando lo aplican al guardar; el mando no tiene selector. Los archivos están en `assets/reversos/reverso1.jpg` a `reverso5.jpg`.
 - Las acciones delicadas piden confirmación. «Comenzar juego» pide doble confirmación.

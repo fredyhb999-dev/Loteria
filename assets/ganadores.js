@@ -320,8 +320,8 @@ async function cerrarAnuncio(store) {
       }, { merge: true });
       t.set(refEstado, { fase: FASES.TERMINADA, terminadaEn: Date.now() }, { merge: true });
     } else {
-      const reinicio = r.modoCarta === "tiempo"
-        ? { proximaCartaEn: Date.now() + segundosDeCarta(r) * 1000 }
+      const reinicio = r.modoCarta === "tiempo" && !r.cartaPausada
+        ? { proximaCartaEn: Date.now() }
         : {};
       t.set(refRonda, {
         pozo: res.pozoFinal,

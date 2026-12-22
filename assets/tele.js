@@ -347,8 +347,15 @@ function pintarTimerCarta() {
     el.textContent = "Baraja agotada";
     return;
   }
+  if (ronda.cartaPausada) {
+    const restantePausa = Math.max(0, Math.ceil((Number(ronda.restanteCartaMs) || 0) / 1000));
+    el.textContent = "Tiempo en pausa" + (restantePausa > 0 ? " · Próxima carta en " + textoTiempo(restantePausa) : "");
+    return;
+  }
   const restante = Math.max(0, Math.ceil(((Number(ronda.proximaCartaEn) || 0) - Date.now()) / 1000));
-  el.textContent = "Próxima carta en " + textoTiempo(restante);
+  el.textContent = restante > 0
+    ? "Próxima carta en " + textoTiempo(restante)
+    : "Sacando la siguiente carta…";
 }
 
 function asegurarBarajaTele() {
@@ -369,6 +376,7 @@ function programarTimerCarta() {
     pintarTimerCarta();
     if (!ronda || ronda.modoCarta !== "tiempo" || !estado || estado.fase !== FASES.JUEGO) return;
     if (ronda.anuncio && ronda.anuncio.abierto) return;
+    if (ronda.cartaPausada) return;
     if (avanzandoCarta) return;
     const baraja = Array.isArray(ronda.baraja) ? ronda.baraja : [];
     const indice = Number(ronda.indice) || 0;
@@ -477,7 +485,7 @@ function pintar() {
     if (estado && estado.fase === FASES.TERMINADA && !estado.juegoTerminado) {
       texto = "Ronda terminada. El mando puede iniciar la siguiente o cerrar el juego.";
     }
-    betEl.hidden = !texto;
+    betEl.hidden = !texto || !!(estado && estado.qrVisible);
     betEl.textContent = texto;
   }
 
