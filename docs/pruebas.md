@@ -78,6 +78,13 @@
 1. **Sacar jugador**: en el panel o el mando debe aparecer la lista de los que están dentro. Cancelar no cambia nada; confirmar lo saca.
 2. **Ajustar SnowCoins**: elige al jugador de la lista, escribe la cantidad (negativa para restar) y confirma. No debe pedir nota.
 
+## Prueba de presencia y marcas
+
+1. **Presencia**: con la entrada abierta en dos celulares y los demás cerrados, revisa que el panel, el mando y la tele muestren en «En línea» solo a quienes tienen la app abierta y en «Faltan» al resto de los registrados. En el panel, la lista debe decir «En línea» o «Sin conexión» junto a cada invitado y mostrar la nota «En línea = dio señal en los últimos 20 minutos.».
+2. **Sin conexión**: deja un celular con la app abierta pero con la pestaña oculta o la pantalla apagada durante 20 minutos. Al pasar ese tiempo debe dejar de contar en «En línea», subir «Faltan» y verse «Sin conexión» en el panel.
+3. **Limpiar marcas**: con la partida en espera o terminada, oprime **Limpiar marcas** en el panel y confirma. Todos deben quedar como «No ha entrado» salvo los que sigan con la app abierta, que vuelven a aparecer «En línea»; los saldos, premios y tablas no deben cambiar. El botón debe estar desactivado con una apuesta en curso, un anuncio abierto o la partida en cuenta regresiva o en juego.
+4. **Nueva ronda**: al empezar una ronda nueva deben quedar limpias las marcas de «ya entró», «listo» y «fuera»; los celulares que siguen abiertos vuelven a aparecer «En línea».
+
 ## Qué revisar
 
 - Que el celular entre con su nombre y su saldo.

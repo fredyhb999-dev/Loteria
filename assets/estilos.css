@@ -249,6 +249,10 @@ a{color:var(--oro-2)}
 .gente-datos{display:flex;flex-direction:column;min-width:0}
 .gente-datos b{font-size:.92rem;overflow-wrap:anywhere}
 .gente-datos small{color:rgba(246,236,217,.55);font-size:.7rem}
+.presencia.on{color:#8fd9b6}
+.presencia.off{color:rgba(246,236,217,.45)}
+.nota-presencia{margin:-2px 0 10px;font-size:.68rem;opacity:.72}
+.acciones-lista{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
 .btn-chico{padding:7px 11px;font-size:.72rem;white-space:nowrap}
 .qr-enlace{
   display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;

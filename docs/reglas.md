@@ -7,6 +7,8 @@
 - Cada quien juega en su propio celular.
 - Todos empiezan con 1000 SnowCoins (SC).
 - Si a alguien no le alcanza para una tabla, queda fuera de esa ronda. Se avisa en la tele y en los celulares sin mostrar montos ni saldos.
+- «En línea» significa que el invitado dio señal desde su celular en los últimos 20 minutos. Si cierra la app o deja de dar señal, a los 20 minutos deja de contar como conectado y pasa a «Sin conexión».
+- Los contadores «En línea» y «Faltan» del panel, el mando y la tele usan esa señal: «Faltan» son los invitados registrados que no están en línea. El panel muestra a cada invitado si está «En línea», «Sin conexión» o «No ha entrado», además de su marca de ronda («Listo» o «Fuera»), y explica en una nota discreta el periodo de 20 minutos.
 
 ## 2. La ronda
 
@@ -120,7 +122,8 @@ En cada ronda solo se pueden reclamar los modos elegidos por el encargado; la Ll
 ## 9. Cierres y reinicios
 
 - **Terminar ronda**: muestra el pozo, pide confirmación, avisa en la tele y en los celulares y devuelve lo que quede del pozo en proporción a lo que puso cada quien en esa ronda. Las tablas guardadas de esa ronda se borran.
-- **Nueva ronda**: empieza la siguiente sin devolver los saldos a 1000. Se conservan saldos, premios y las tablas guardadas de quienes quedaron fuera; las tablas de quienes jugaron se consumen. Los modos se reinician y el encargado los elige de nuevo.
+- **Nueva ronda**: empieza la siguiente sin devolver los saldos a 1000. Se conservan saldos, premios y las tablas guardadas de quienes quedaron fuera; las tablas de quienes jugaron se consumen. Los modos se reinician y el encargado los elige de nuevo. También se limpian las marcas de «ya entró», «listo» y «fuera»; los celulares que siguen abiertos vuelven a marcar que entraron y a aparecer en línea.
+- **Limpiar marcas** (solo en el panel): quita de todos los invitados las marcas de «ya entró», «listo» y «fuera», y la confirmación de apuesta de la ronda. Conserva saldos, premios y tablas. Pide confirmación y no está disponible con una apuesta en curso, con un anuncio abierto ni durante la cuenta regresiva o el juego. Los invitados que siguen con la app abierta vuelven a marcar que entraron y a aparecer en línea.
 - **Terminar juego**: cierra todo y muestra el ranking por los premios ganados durante la noche. Si se oprime a media ronda, primero devuelve el pozo activo en proporción y luego muestra el ranking.
 - **Comenzar juego**: borra la partida anterior, devuelve los saldos a 1000 y conserva solo la lista de invitados, la configuración y el encargado válido.
 - **Ranking**: se abre en el celular y en la tele con el botón del panel o del mando; al volver a oprimir, se quita en ambos. Solo muestra a quienes ganaron premios.
@@ -149,5 +152,6 @@ En cada ronda solo se pueden reclamar los modos elegidos por el encargado; la Ll
 ## 12. Base técnica
 
 - Firestore del proyecto `navidad-mision`, con colecciones `lot_estado`, `lot_ajustes`, `lot_gente`, `lot_ronda`, `lot_tableros`, `lot_apuestas` y `lot_eventos`.
+- La presencia en línea se guarda en `lot_eventos` con el identificador `presencia_<invitado>` y la hora de la última señal; se borra al quitar al invitado o vaciar la lista.
 - Las imágenes viven en el repositorio, no en Firebase Storage.
 - El QR apunta a la entrada publicada en GitHub Pages.

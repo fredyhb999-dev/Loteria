@@ -25,6 +25,21 @@ const MODOS = [
 const ORDEN_MODOS = ["linea", "esquina", "tache", "marco"];
 const NOMBRE_LLENA = "Llena";
 
+/* ---------- presencia en línea ---------- */
+const PRESENCIA_MINUTOS = 20;
+const PRESENCIA_MS = PRESENCIA_MINUTOS * 60 * 1000;
+const LATIDO_PRESENCIA_MS = 60 * 1000;
+
+function vistoEnLinea(visto, ahora = Date.now()) {
+  const t = Number(visto) || 0;
+  return t > 0 && ahora - t <= PRESENCIA_MS;
+}
+
+function textoPresencia(g, visto, ahora = Date.now()) {
+  if (vistoEnLinea(visto, ahora)) return "En línea";
+  return g && g.entro ? "Sin conexión" : "No ha entrado";
+}
+
 const AJUSTES_POR_DEFECTO = {
   saldoInicial: 1000,
   precioTabla: 200,

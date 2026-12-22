@@ -243,10 +243,12 @@ async function nuevaRonda(store) {
   });
   genteSnap.forEach((d) => {
     batch.set(d.ref, {
+      entro: false,
       listo: false,
       fuera: false,
       tablerosRonda: fuera.has(d.id) ? (conteo[d.id] || 0) : 0,
       rondaTableros: nuevo,
+      entradoEn: firebase.firestore.FieldValue.delete(),
       listoEn: firebase.firestore.FieldValue.delete(),
       fueraEn: firebase.firestore.FieldValue.delete(),
       motivoFuera: firebase.firestore.FieldValue.delete()

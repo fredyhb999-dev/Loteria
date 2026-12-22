@@ -18,6 +18,8 @@ let yo = localStorage.getItem("lot_yo") || null;
 let cuentaTimer = null;
 let cartaTimerJuego = null;
 let avanzandoCartaJuego = false;
+let latidoTimer = null;
+let ultimoLatido = 0;
 let modalModosAbierto = false;
 let modalModosGuardando = false;
 let modalModosError = "";
@@ -44,6 +46,15 @@ let overlayAbiertaEn = 0;
 
 function rondaN() {
   return Number(ronda && ronda.n) || 1;
+}
+
+function latirPresencia(forzar = false) {
+  if (!store || !yo || !genteListo || !gente || !gente[yo]) return;
+  if (document.visibilityState === "hidden") return;
+  const ahora = Date.now();
+  if (!forzar && ahora - ultimoLatido < LATIDO_PRESENCIA_MS) return;
+  ultimoLatido = ahora;
+  store.setPresencia(yo).catch(() => {});
 }
 
 function textoFase(fase, g) {
@@ -1138,11 +1149,17 @@ cuandoLotListo((detalle) => {
     location.replace("index.html");
     return;
   }
-  store.gente((g) => { gente = g || {}; genteListo = true; pintar(); });
+  store.gente((g) => { gente = g || {}; genteListo = true; pintar(); latirPresencia(); autoIntentar(); });
   store.tableros((t) => { tableros = t || {}; tablerosListo = true; pintar(); autoIntentar(); });
   store.ronda((r) => { ronda = r; rondaListo = true; pintar(); autoIntentar(); });
   store.estado((e) => { estado = e; pintar(); autoIntentar(); });
   store.apuestas((a) => { apuesta = a; preparandoLocal = false; pintar(); });
+
+  if (latidoTimer) clearInterval(latidoTimer);
+  latidoTimer = setInterval(() => latirPresencia(), 30000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") latirPresencia();
+  });
 
   if (cartaTimerJuego) clearInterval(cartaTimerJuego);
   cartaTimerJuego = setInterval(() => {
@@ -1178,5 +1195,9 @@ cuandoLotError(() => {
   if (cartaTimerJuego) {
     clearInterval(cartaTimerJuego);
     cartaTimerJuego = null;
+  }
+  if (latidoTimer) {
+    clearInterval(latidoTimer);
+    latidoTimer = null;
   }
 });

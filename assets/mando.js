@@ -6,6 +6,9 @@
 let store = null;
 let estado = null;
 let gente = {};
+let presencias = {};
+let presenciaFirma = "";
+let presenciaTimer = null;
 let ronda = null;
 let apuesta = null;
 let ajustes = AJUSTES_POR_DEFECTO;
@@ -22,6 +25,12 @@ const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
 function rondaN() {
   return Number(ronda && ronda.n) || 1;
+}
+
+function firmaEnLinea(ahora = Date.now()) {
+  return Object.keys(gente || {}).sort()
+    .map((id) => (vistoEnLinea(presencias[id], ahora) ? "1" : "0"))
+    .join("");
 }
 
 function faseDeVitrina() {
@@ -189,7 +198,7 @@ async function pedirAjusteMando() {
   const opciones = listaGente(gente).map((g) => ({
     id: g.id,
     nombre: g.nombre,
-    detalle: `${fmtNum(Number(g.saldo) || 0)} SC${g.entro ? (g.fuera ? " · fuera" : "") : " · no ha entrado"}`
+    detalle: `${fmtNum(Number(g.saldo) || 0)} SC · ${textoPresencia(g, presencias[g.id])}${g.fuera ? " · fuera" : ""}`
   }));
   if (!opciones.length) {
     avisoControlMando("Todavía no hay invitados para ajustar.", "error");
@@ -288,8 +297,10 @@ async function confComenzarMando() {
 }
 
 function pintar() {
+  const ahora = Date.now();
   const total = Object.keys(gente || {}).length;
-  const dentro = Object.values(gente || {}).filter((g) => g.entro).length;
+  const dentro = Object.keys(gente || {}).filter((id) => vistoEnLinea(presencias[id], ahora)).length;
+  presenciaFirma = firmaEnLinea(ahora);
   const resumen = resumenListos(gente, rondaN());
   const pozo = Number(ronda && ronda.pozo) || 0;
   const adminOk = soyAdmin();
@@ -719,6 +730,15 @@ cuandoLotListo((detalle) => {
   store.ronda((r) => { ronda = r; pintar(); });
   store.apuestas((a) => { apuesta = a; pintar(); });
   store.ajustes((a) => { ajustes = a || AJUSTES_POR_DEFECTO; pintar(); });
+  store.presencias((p) => {
+    presencias = p || {};
+    if (firmaEnLinea() !== presenciaFirma) pintar();
+  });
+  if (presenciaTimer) clearInterval(presenciaTimer);
+  presenciaTimer = setInterval(() => {
+    if (document.visibilityState === "hidden") return;
+    if (firmaEnLinea() !== presenciaFirma) pintar();
+  }, 30000);
 
   if (cartaTimer) clearInterval(cartaTimer);
   cartaTimer = setInterval(() => {
@@ -760,5 +780,9 @@ cuandoLotError(() => {
   if (cartaTimer) {
     clearInterval(cartaTimer);
     cartaTimer = null;
+  }
+  if (presenciaTimer) {
+    clearInterval(presenciaTimer);
+    presenciaTimer = null;
   }
 });

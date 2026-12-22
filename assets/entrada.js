@@ -46,13 +46,17 @@ function pintar() {
     if (entrar) entrar.addEventListener("click", async () => {
       try {
         await store.setGente(yo, { entro: true, entradoEn: Date.now() });
+        await store.setPresencia(yo);
       } catch (e) {}
       location.href = urlJuego();
     });
 
     const cambiar = document.getElementById("btnCambiar");
     if (cambiar) cambiar.addEventListener("click", () => {
-      if (yo && gente[yo] && store) store.setGente(yo, { entro: false }).catch(() => {});
+      if (yo && gente[yo] && store) {
+        store.setGente(yo, { entro: false }).catch(() => {});
+        store.setPresencia(yo, 0).catch(() => {});
+      }
       localStorage.removeItem("lot_yo");
       yo = null;
       pintar();
@@ -86,6 +90,7 @@ async function elegir(id) {
   }
   try {
     await store.setGente(id, { entro: true, entradoEn: Date.now() });
+    await store.setPresencia(id);
     localStorage.setItem("lot_yo", id);
     yo = id;
     location.href = urlJuego();

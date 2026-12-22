@@ -34,9 +34,10 @@
 
     <div class="fichas">
       <div class="ficha"><span>Registrados</span><b data-total>0</b></div>
-      <div class="ficha"><span>Ya entraron</span><b data-dentro>0</b></div>
+      <div class="ficha"><span>En línea</span><b data-dentro>0</b></div>
       <div class="ficha"><span>Faltan</span><b data-faltan>0</b></div>
     </div>
+    <p class="micro nota-presencia">En línea = dio señal en los últimos 20 minutos.</p>
 
     <form id="formInvitado" class="form-fila" autocomplete="off">
       <label class="sr-only" for="nombreInvitado">Nombre del invitado</label>
@@ -48,7 +49,10 @@
 
     <div class="lista-cabecera">
       <h2>Invitados</h2>
-      <button id="btnVaciar" class="btn fantasma btn-chico" type="button" disabled>Vaciar lista</button>
+      <div class="acciones-lista">
+        <button id="btnLimpiarMarcas" class="btn fantasma btn-chico" type="button" disabled>Limpiar marcas</button>
+        <button id="btnVaciar" class="btn fantasma btn-chico" type="button" disabled>Vaciar lista</button>
+      </div>
     </div>
     <ul id="listaInvitados" class="lista-gente"></ul>
 

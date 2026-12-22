@@ -5,6 +5,9 @@
 
 let store = null;
 let gente = {};
+let presencias = {};
+let presenciaFirma = "";
+let presenciaTimer = null;
 let ajustes = AJUSTES_POR_DEFECTO;
 let estado = null;
 let ronda = null;
@@ -55,6 +58,17 @@ function ordenarGente() {
   return Object.entries(gente || {})
     .map(([id, g]) => ({ id, ...g }))
     .sort((a, b) => String(a.nombre || "").localeCompare(String(b.nombre || ""), "es", { sensitivity: "base" }));
+}
+
+function firmaEnLinea(ahora = Date.now()) {
+  return Object.keys(gente || {}).sort()
+    .map((id) => (vistoEnLinea(presencias[id], ahora) ? "1" : "0"))
+    .join("");
+}
+
+function textoPresenciaAdmin(g) {
+  if (vistoEnLinea(presencias[g.id])) return "";
+  return g.entro ? " · sin conexión" : " · no ha entrado";
 }
 
 function cargarAjustes() {
@@ -117,7 +131,7 @@ function pintarAdmin() {
   if (sel) {
     const prev = sel.value;
     sel.innerHTML = todos.length
-      ? todos.map((g) => `<option value="${esc(g.id)}">${esc(g.nombre || g.id)}${g.entro ? "" : " · no ha entrado"}</option>`).join("")
+      ? todos.map((g) => `<option value="${esc(g.id)}">${esc(g.nombre || g.id)}${textoPresenciaAdmin(g)}</option>`).join("")
       : `<option value="">No hay invitados registrados</option>`;
     const elegido = prev && todos.some((g) => g.id === prev)
       ? prev
@@ -131,9 +145,12 @@ function pintarAdmin() {
   const nota = $("#adminActual");
   if (nota) {
     if (actual) {
-      nota.textContent = actual.entro
+      const enLinea = vistoEnLinea(presencias[actual.id]);
+      nota.textContent = enLinea
         ? `Encargado: ${actual.nombre}.`
-        : `Encargado: ${actual.nombre} (todavía no ha entrado).`;
+        : actual.entro
+          ? `Encargado: ${actual.nombre} (sin conexión).`
+          : `Encargado: ${actual.nombre} (todavía no ha entrado).`;
     } else {
       nota.textContent = "Sin encargado: elige uno para poder iniciar la ronda.";
     }
@@ -288,7 +305,7 @@ async function pedirAjuste() {
   const opciones = listaGente(gente).map((g) => ({
     id: g.id,
     nombre: g.nombre,
-    detalle: `${fmtNum(Number(g.saldo) || 0)} SC${g.entro ? (g.fuera ? " · fuera" : "") : " · no ha entrado"}`
+    detalle: `${fmtNum(Number(g.saldo) || 0)} SC · ${textoPresencia(g, presencias[g.id])}${g.fuera ? " · fuera" : ""}`
   }));
   if (!opciones.length) {
     avisoControl("Todavía no hay invitados para ajustar.", "error");
@@ -388,8 +405,11 @@ async function confComenzar() {
 
 function pintar() {
   const todos = ordenarGente();
-  const dentro = todos.filter((g) => g.entro).length;
+  const ahora = Date.now();
+  const estaEnLinea = (g) => vistoEnLinea(presencias[g.id], ahora);
+  const dentro = todos.filter(estaEnLinea).length;
   const faltan = todos.length - dentro;
+  presenciaFirma = firmaEnLinea(ahora);
   const resumen = resumenListos(gente, rondaN());
   const pozo = Number(ronda && ronda.pozo) || 0;
 
@@ -460,13 +480,15 @@ function pintar() {
     const encargadoId = estado && estado.adminId;
     lista.innerHTML = todos.length
       ? todos.map((g) => {
-        const est = g.fuera ? "Fuera" : g.listo ? "Listo" : g.entro ? "Ya entró" : "Esperando";
+        const enLinea = estaEnLinea(g);
+        const presencia = textoPresencia(g, presencias[g.id], ahora);
+        const marca = g.fuera ? " · Fuera" : g.listo ? " · Listo" : "";
         const esEncargado = g.id === encargadoId;
         return `
         <li class="gente-item">
           <div class="gente-datos">
             <b>${esc(g.nombre)}</b>
-            <small>${fmtNum(g.saldo)} SC · ${est}${esEncargado ? " · Encargado" : ""}</small>
+            <small>${fmtNum(g.saldo)} SC · <span class="presencia ${enLinea ? "on" : "off"}">${presencia}</span>${marca}${esEncargado ? " · Encargado" : ""}</small>
           </div>
           <button class="btn peligro btn-chico" type="button" data-quitar="${esc(g.id)}">Quitar</button>
         </li>`;
@@ -538,6 +560,17 @@ function pintar() {
   if (btnNR) btnNR.disabled = !listo || !terminada || juegoTerminado;
   const btnCJ = $("#btnComenzarJuego");
   if (btnCJ) btnCJ.disabled = !listo;
+  const faseActual = (estado && estado.fase) || FASES.ESPERA;
+  const faseTranquila = faseActual === FASES.ESPERA || faseActual === FASES.PREPARACION || faseActual === FASES.TERMINADA;
+  const btnLimpiar = $("#btnLimpiarMarcas");
+  if (btnLimpiar) {
+    btnLimpiar.disabled = !listo || !todos.length || !faseTranquila || activa || anuncioAbierto;
+    btnLimpiar.title = activa || anuncioAbierto
+      ? "No se puede usar con una apuesta en curso o un anuncio abierto."
+      : !faseTranquila
+        ? "No se puede usar durante la cuenta regresiva ni la partida."
+        : "";
+  }
   const btnRank = $("#btnRanking");
   if (btnRank) {
     btnRank.disabled = !listo;
@@ -553,11 +586,14 @@ function pintar() {
   if (cajaModos) {
     const fase = (estado && estado.fase) || "";
     const enc = adminActual();
+    const encLinea = !!enc && vistoEnLinea(presencias[enc.id], ahora);
     const pendiente = !enc
       ? "Sin encargado: asigna uno para que elija los modos de la ronda."
-      : enc.entro
+      : encLinea
         ? `${enc.nombre} elegirá los modos de esta ronda en su celular antes de la cuenta regresiva.`
-        : `${enc.nombre} todavía no ha entrado; cuando entre elegirá los modos de la ronda.`;
+        : enc.entro
+          ? `${enc.nombre} no está en línea; cuando vuelva a conectarse elegirá los modos de la ronda.`
+          : `${enc.nombre} todavía no ha entrado; cuando entre elegirá los modos de la ronda.`;
     cajaModos.innerHTML = resumenModosHtml(ronda, { fase, pendiente });
   }
 
@@ -617,9 +653,11 @@ async function quitar(id, nombre) {
       const batch = store.db.batch();
       batch.set(store.db.collection(COL.estado).doc("principal"), { adminId: null, adminEn: Date.now() }, { merge: true });
       batch.delete(store.db.collection(COL.gente).doc(id));
+      batch.delete(store.db.collection(COL.eventos).doc("presencia_" + id));
       await batch.commit();
     } else {
       await store.borrarDoc(COL.gente, id);
+      await store.borrarDoc(COL.eventos, "presencia_" + id).catch(() => {});
     }
     if (eraEncargado) {
       const fredyQueda = ordenarGente().some((g) => g.id !== id && claveNombre(g.nombre) === "fredy");
@@ -641,11 +679,41 @@ async function vaciar() {
   try {
     const batch = store.db.batch();
     batch.set(store.db.collection(COL.estado).doc("principal"), { adminId: null, adminEn: Date.now() }, { merge: true });
-    Object.keys(gente).forEach((id) => batch.delete(store.db.collection(COL.gente).doc(id)));
+    Object.keys(gente).forEach((id) => {
+      batch.delete(store.db.collection(COL.gente).doc(id));
+      batch.delete(store.db.collection(COL.eventos).doc("presencia_" + id));
+    });
     await batch.commit();
     avisoPanel("Lista vaciada. Agrega invitados para nombrar al encargado.", "ok");
   } catch (e) {
     avisoPanel("No se pudo vaciar: " + (e.message || "revisa la conexión."), "error");
+  }
+}
+
+async function limpiarMarcas() {
+  const total = Object.keys(gente || {}).length;
+  if (!total) return;
+  const quienes = total === 1 ? "el invitado" : `los ${total} invitados`;
+  if (!confirm(`¿Limpiar las marcas de ${quienes}? Se quitan «ya entró», «listo» y «fuera»; se conservan saldos, premios y tablas.`)) return;
+  try {
+    const borrar = firebase.firestore.FieldValue.delete();
+    const batch = store.db.batch();
+    Object.keys(gente).forEach((id) => {
+      batch.set(store.db.collection(COL.gente).doc(id), {
+        entro: false,
+        listo: false,
+        fuera: false,
+        motivoFuera: borrar,
+        listoEn: borrar,
+        fueraEn: borrar,
+        entradoEn: borrar
+      }, { merge: true });
+    });
+    batch.set(store.db.collection(COL.ronda).doc("principal"), { apuestaConfirmada: borrar }, { merge: true });
+    await batch.commit();
+    avisoPanel("Marcas limpiadas. Los que sigan con la app abierta volverán a aparecer en línea.", "ok");
+  } catch (e) {
+    avisoPanel("No se pudieron limpiar: " + (e.message || "revisa la conexión."), "error");
   }
 }
 
@@ -857,6 +925,12 @@ function enlazar() {
     vaciarBtn.addEventListener("click", vaciar);
   }
 
+  const limpiarBtn = $("#btnLimpiarMarcas");
+  if (limpiarBtn && !limpiarBtn.dataset.listo) {
+    limpiarBtn.dataset.listo = "1";
+    limpiarBtn.addEventListener("click", limpiarMarcas);
+  }
+
   const copiar = $("#btnCopiar");
   if (copiar && !copiar.dataset.listo) {
     copiar.dataset.listo = "1";
@@ -993,6 +1067,15 @@ cuandoLotListo((detalle) => {
   store.ronda((r) => { ronda = r; pintar(); });
   store.apuestas((a) => { apuesta = a; pintar(); });
   store.ajustes((a) => { ajustes = a || AJUSTES_POR_DEFECTO; pintar(); });
+  store.presencias((p) => {
+    presencias = p || {};
+    if (firmaEnLinea() !== presenciaFirma) pintar();
+  });
+  if (presenciaTimer) clearInterval(presenciaTimer);
+  presenciaTimer = setInterval(() => {
+    if (document.visibilityState === "hidden") return;
+    if (firmaEnLinea() !== presenciaFirma) pintar();
+  }, 30000);
   pintar();
 });
 

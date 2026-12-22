@@ -63,6 +63,26 @@ function crearStoreFire() {
     tableros: leerCol(COL.tableros),
     eventos: leerCol(COL.eventos),
 
+    presencias(cb) {
+      return db.collection(COL.eventos)
+        .where("tipo", "==", "presencia")
+        .onSnapshot(
+          (snap) => {
+            const datos = {};
+            snap.forEach((d) => {
+              const x = d.data() || {};
+              if (x.id) datos[x.id] = Number(x.vistoEn) || 0;
+            });
+            cb(datos);
+          },
+          (e) => console.warn("Sin permiso para leer presencia", e.code)
+        );
+    },
+
+    setPresencia(id, vistoEn = Date.now()) {
+      return this.setDoc(COL.eventos, "presencia_" + id, { tipo: "presencia", id, vistoEn });
+    },
+
     async getDoc(nombre, id) {
       const d = await ref(nombre, id).get();
       return d.exists ? { id: d.id, ...d.data() } : null;

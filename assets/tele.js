@@ -6,6 +6,9 @@
 let store = null;
 let estado = null;
 let gente = {};
+let presencias = {};
+let presenciaFirma = "";
+let presenciaTimer = null;
 let ronda = null;
 let apuesta = null;
 let cuentaTimer = null;
@@ -28,6 +31,12 @@ let fuegosParticulas = [];
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+function firmaEnLinea(ahora = Date.now()) {
+  return Object.keys(gente || {}).sort()
+    .map((id) => (vistoEnLinea(presencias[id], ahora) ? "1" : "0"))
+    .join("");
+}
 
 const VOCES_FEMENINAS = ["sabina", "helena", "laura", "dalia", "elvira", "esperanza", "carmen", "monica", "mónica", "paulina", "lupe", "sofia", "sofía", "lucia", "lucía", "camila", "marisol", "angelica", "angélica", "isabela", "ximena", "renata", "valeria", "google español"];
 const VOCES_MASCULINAS = ["raul", "raúl", "jorge", "diego", "pablo", "carlos", "juan", "alvaro", "álvaro", "andres", "andrés", "luis", "miguel", "gerardo", "francisco", "javier", "manuel", "pedro", "ricardo", "salvador"];
@@ -465,9 +474,11 @@ function programarCuenta() {
 
 function pintar() {
   const rn = Number(ronda && ronda.n) || 1;
+  const ahora = Date.now();
   const total = Object.keys(gente || {}).length;
-  const dentro = Object.values(gente || {}).filter((g) => g.entro).length;
+  const dentro = Object.keys(gente || {}).filter((id) => vistoEnLinea(presencias[id], ahora)).length;
   const faltan = Math.max(0, total - dentro);
+  presenciaFirma = firmaEnLinea(ahora);
   const resumen = resumenListos(gente, rn);
   const pozo = Number(ronda && ronda.pozo) || 0;
 
@@ -520,8 +531,8 @@ function pintar() {
       const todos = Object.entries(gente || {})
         .map(([id, g]) => ({ id, ...g }))
         .sort((a, b) => String(a.nombre || "").localeCompare(String(b.nombre || ""), "es", { sensitivity: "base" }));
-      const entrados = todos.filter((g) => g.entro);
-      const faltantes = todos.filter((g) => !g.entro);
+      const entrados = todos.filter((g) => vistoEnLinea(presencias[g.id], ahora));
+      const faltantes = todos.filter((g) => !vistoEnLinea(presencias[g.id], ahora));
       const svg = qrSvg(urlEntrada());
       const lista = (items, vacio) => items.length
         ? items.map((g) => `<li>${esc(g.nombre)}</li>`).join("")
@@ -536,7 +547,7 @@ function pintar() {
         </div>
         <div class="qr-listas">
           <div>
-            <h2>Ya entraron <span>${entrados.length}</span></h2>
+            <h2>En línea <span>${entrados.length}</span></h2>
             <ul class="lista-entrada">${lista(entrados, "Nadie todavía")}</ul>
           </div>
           <div>
@@ -594,6 +605,17 @@ cuandoLotListo((detalle) => {
   store.gente((g) => { gente = g || {}; pintar(); });
   store.ronda((r) => { ronda = r; pintar(); });
   store.apuestas((a) => { apuesta = a; pintar(); });
+  store.presencias((p) => {
+    presencias = p || {};
+    if (estado && estado.qrVisible) return;
+    if (firmaEnLinea() !== presenciaFirma) pintar();
+  });
+  if (presenciaTimer) clearInterval(presenciaTimer);
+  presenciaTimer = setInterval(() => {
+    if (document.visibilityState === "hidden") return;
+    if (estado && estado.qrVisible) return;
+    if (firmaEnLinea() !== presenciaFirma) pintar();
+  }, 30000);
   pintar();
 });
 
@@ -612,6 +634,10 @@ cuandoLotError(() => {
   if (vitrinaTimer) {
     clearInterval(vitrinaTimer);
     vitrinaTimer = null;
+  }
+  if (presenciaTimer) {
+    clearInterval(presenciaTimer);
+    presenciaTimer = null;
   }
   const cartaTimerEl = $("#cartaTimerTele");
   if (cartaTimerEl) cartaTimerEl.hidden = true;
