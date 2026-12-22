@@ -207,11 +207,16 @@ function iniciarFuegos(duracion = 4500) {
   bucle();
 }
 
+function sinPartidaTele() {
+  return !!(estado && (estado.fase === FASES.TERMINADA || estado.juegoTerminado)) ||
+    !!(ronda && ronda.terminada);
+}
+
 function pintarModosTele() {
   const caja = document.getElementById("teleModos");
   const cont = document.getElementById("modosTele");
   if (!caja || !cont) return;
-  if (!ronda || !estado || estado.qrVisible) {
+  if (!ronda || !estado || estado.qrVisible || sinPartidaTele()) {
     caja.hidden = true;
     return;
   }
@@ -471,20 +476,21 @@ function pintar() {
   $$("[data-pozo]").forEach((el) => { el.textContent = fmtNum(pozo) + " SC"; });
   $$("[data-listos]").forEach((el) => { el.textContent = `${resumen.listosN}/${resumen.conTabla.length}`; });
 
+  const sinPartida = sinPartidaTele();
+  const pieEl = $(".tele-mensajes");
+  if (pieEl) pieEl.hidden = sinPartida;
+
   const fueraEl = $("[data-fuera]");
   if (fueraEl) {
     const nombres = resumen.fuera.map((g) => g.nombre);
-    fueraEl.hidden = !nombres.length;
+    fueraEl.hidden = sinPartida || !nombres.length;
     fueraEl.textContent = nombres.length ? `Fuera de la ronda: ${nombres.join(", ")}.` : "";
   }
 
   const betEl = $("#betTele");
   if (betEl) {
     const a = apuesta && Number(apuesta.ronda) === rn ? apuesta : null;
-    let texto = textoApuesta(a, gente);
-    if (estado && estado.fase === FASES.TERMINADA && !estado.juegoTerminado) {
-      texto = "Ronda terminada. El mando puede iniciar la siguiente o cerrar el juego.";
-    }
+    const texto = sinPartida ? "" : textoApuesta(a, gente);
     betEl.hidden = !texto || !!(estado && estado.qrVisible);
     betEl.textContent = texto;
   }
@@ -550,7 +556,7 @@ function pintar() {
     if (vt) {
       carta = vt.orden[Number(vt.pos)];
       clave = `v:${vt.pos}:${vt.cartaEn || 0}:${carta}`;
-    } else if (!cerrada) {
+    } else if (!cerrada && !sinPartidaTele()) {
       const baraja = ronda && Array.isArray(ronda.baraja) ? ronda.baraja : [];
       const vista = ronda ? Number(ronda.vista) : -1;
       carta = vista >= 0 && vista < baraja.length ? baraja[vista] : null;

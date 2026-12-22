@@ -173,9 +173,38 @@ function montosDeRonda(ronda) {
 
 /* ---------- presentación de modos y montos ---------- */
 
-function filaModoHtml(fila) {
-  return `<div class="modo-fila" data-modo="${esc(fila.id)}">
-    <span class="modo-nombre">${esc(fila.nombre)}</span>
+const ETIQUETAS_ESTADO_MODO = {
+  ganado: "Ganado",
+  pagado: "Pagado"
+};
+
+/* Estado de cada modo en la ronda: "ganado" si está en un reclamo abierto
+   y "pagado" si ya se cerró y pagó. La Llena abierta anula los demás reclamos. */
+function estadosDeModos(ronda) {
+  const estados = {};
+  const pagados = (ronda && ronda.modos) || {};
+  for (const id of [...ORDEN_MODOS, "absoluto"]) {
+    if (pagados[id]) estados[id] = "pagado";
+  }
+  const anuncio = ronda && ronda.anuncio;
+  if (anuncio && anuncio.abierto) {
+    if (anuncio.absoluto) {
+      estados.absoluto = "ganado";
+    } else {
+      for (const claim of anuncio.reclamos || []) {
+        for (const id of (claim && claim.modos) || []) {
+          if (!estados[id]) estados[id] = "ganado";
+        }
+      }
+    }
+  }
+  return estados;
+}
+
+function filaModoHtml(fila, estado = "") {
+  const etiqueta = ETIQUETAS_ESTADO_MODO[estado] || "";
+  return `<div class="modo-fila" data-modo="${esc(fila.id)}"${estado ? ` data-estado="${esc(estado)}"` : ""}>
+    <span class="modo-nombre">${esc(fila.nombre)}${etiqueta ? ` <span class="modo-estado" data-estado="${esc(estado)}">${etiqueta}</span>` : ""}</span>
     <span class="modo-pct">${Number(fila.porcentaje) || 0} %</span>
     <b class="modo-monto">${fmtNum(fila.monto)} SC</b>
   </div>`;
@@ -190,7 +219,8 @@ function resumenModosHtml(ronda, { pendiente = "Los modos están por definirse."
   if (!modosListos(ronda) && !enMarcha) {
     return `<p class="micro modos-pendiente">${esc(pendiente)}</p>`;
   }
-  return montosDeRonda(ronda).map(filaModoHtml).join("");
+  const estados = estadosDeModos(ronda);
+  return montosDeRonda(ronda).map((fila) => filaModoHtml(fila, estados[fila.id] || "")).join("");
 }
 
 function barajar(lista) {

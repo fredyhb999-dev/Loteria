@@ -575,6 +575,15 @@ a{color:var(--oro-2)}
   font-size:.82rem;
 }
 .modo-nombre{font-weight:800;color:var(--crema);overflow-wrap:anywhere}
+.modo-estado{
+  display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;
+  font-size:.74em;font-weight:800;white-space:nowrap;vertical-align:middle;
+  border:1px solid currentColor;
+}
+.modo-estado[data-estado="ganado"]{color:#f0cf8b;background:rgba(240,207,139,.16)}
+.modo-estado[data-estado="pagado"]{color:#9be3c2;background:rgba(155,227,194,.14)}
+.modo-fila[data-estado="ganado"]{border-color:rgba(240,207,139,.55)}
+.modo-fila[data-estado="pagado"]{border-color:rgba(155,227,194,.35)}
 .modo-pct{
   border:1px solid rgba(216,168,78,.4);border-radius:999px;padding:1px 8px;
   font-size:.7rem;font-weight:800;color:var(--oro-2);white-space:nowrap;

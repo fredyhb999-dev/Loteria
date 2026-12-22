@@ -16,8 +16,9 @@
 5. **Tele**: espera el aviso y la cuenta regresiva de 5 segundos.
 6. **Mando**: en el celular del encargado, saca la carta siguiente y observa la animación de la tele.
 7. **Celular**: marca y desmarca una carta, prueba el zoom de cuatro pasos, mantén una carta 3 segundos y desliza para cambiar de tabla. Intenta marcar más de tres cartas que no han salido, sumando todas tus tablas: la cuarta debe mostrar «Esa carta no ha salido» y no marcarse.
-8. **Lotería**: cuando se cumpla un modo, oprime el botón; revisa el anuncio en la tele y el cierre con **Quitar anuncio** en el mando. Si se completa la Llena, el mensaje se queda en la tele hasta oprimir otra vez **Quitar anuncio**.
-9. **Final**: prueba **Terminar ronda** con su devolución y **Ranking**; después **Nueva ronda** o **Comenzar juego**.
+8. **Lotería**: cuando se cumpla un modo, oprime el botón; revisa el anuncio en la tele y que el modo reclamado diga «Ganado» en el recuadro de modos de la tele, el mando, el panel y el celular. Oprime **Quitar anuncio** en el mando y revisa que el modo cambie a «Pagado». Si se completa la Llena, el mensaje se queda en la tele hasta oprimir otra vez **Quitar anuncio**; al quitarlo, la tele debe quedar limpia, sin la última carta, sin el recuadro de modos, sin el mensaje de la apuesta y sin el pie de la ronda.
+9. **Vitrina y ranking**: con la ronda terminada, revisa que **Mostrar cartas** en la tele y **Ranking** siguen funcionando.
+10. **Final**: prueba **Terminar ronda** con su devolución y **Ranking**; después **Nueva ronda** o **Comenzar juego**.
 
 ## Prueba de modos y encargado
 
